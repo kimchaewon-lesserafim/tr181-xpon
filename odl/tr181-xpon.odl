@@ -1,0 +1,36 @@
+#!/usr/bin/amxrt
+
+%config {
+    // Application name
+    name = "tr181-xpon";
+
+    import-dbg = true;
+
+    definition_file = "${name}_definition.odl";
+    defaults_file = "${name}_defaults.odl";
+
+    sahtrace = {
+        type = "syslog",
+        level = 200
+    };
+    trace-zones = {
+        "xpon" = 200,
+        "module" = 200
+    };
+}
+
+import "${name}.so" as "${name}";
+
+#include "mod_sahtrace.odl";
+include "${definition_file}";
+include "${defaults_file}";
+
+%define {
+    entry-point tr181-xpon.xpon_mngr_main;
+}
+
+
+
+
+
+
