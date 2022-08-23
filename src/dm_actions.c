@@ -161,7 +161,7 @@ amxd_status_t _read_trx_param(amxd_object_t* object,
     SAH_TRACEZ_DEBUG2(ME, "called");
 
     when_null_status(object, exit, rv = amxd_status_invalid_function_argument);
-    when_null_status(param,  exit, rv = amxd_status_invalid_function_argument);
+    when_null_status(param, exit, rv = amxd_status_invalid_function_argument);
     when_null_status(retval, exit, rv = amxd_status_invalid_function_argument);
 
     rv = amxd_action_param_read(object, param, reason, args, retval, priv);

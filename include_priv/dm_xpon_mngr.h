@@ -71,7 +71,7 @@
 #include <amxd/amxd_dm.h> /* amxd_dm_t */
 #include <amxo/amxo.h>    /* amxo_parser_t */
 
-amxd_dm_t* PRIVATE xpon_mngr_get_dm(void);
+amxd_dm_t * PRIVATE xpon_mngr_get_dm(void);
 amxo_parser_t* PRIVATE xpon_mngr_get_parser(void);
 
 #endif

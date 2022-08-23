@@ -111,8 +111,8 @@
 #if !defined(SAHTRACES_LEVEL) || (SAHTRACES_LEVEL >= 500)
 // Set debug level at same level as callstack level.
 #define TRACE_LEVEL_DEBUG1 TRACE_LEVEL_CALLSTACK
-#define SAH_TRACE_DEBUG(format, ...) sahTrace(TRACE_LEVEL_DEBUG1,"%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(""), SAHTRACE_DEBUG, ##__VA_ARGS__ , SAHTRACE_SOURCE)
-#define SAH_TRACEZ_DEBUG(zone,format, ...) sahTraceZ(TRACE_LEVEL_DEBUG1,zone,"%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(zone), SAHTRACE_DEBUG, ##__VA_ARGS__ , SAHTRACE_SOURCE)
+#define SAH_TRACE_DEBUG(format, ...) sahTrace(TRACE_LEVEL_DEBUG1, "%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(""), SAHTRACE_DEBUG, ## __VA_ARGS__, SAHTRACE_SOURCE)
+#define SAH_TRACEZ_DEBUG(zone, format, ...) sahTraceZ(TRACE_LEVEL_DEBUG1, zone, "%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(zone), SAHTRACE_DEBUG, ## __VA_ARGS__, SAHTRACE_SOURCE)
 #else
 #error "Normal debugging should not be compiled away"
 #endif
@@ -120,11 +120,11 @@
 // DEBUG2: typically for debug msgs which can occur regularly.
 #if defined(SAHTRACES_LEVEL) && (SAHTRACES_LEVEL >= 600)
 #define TRACE_LEVEL_DEBUG2 600
-#define SAH_TRACE_DEBUG2(format, ...) sahTrace(TRACE_LEVEL_DEBUG2,"%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(""), SAHTRACE_DEBUG, ##__VA_ARGS__ , SAHTRACE_SOURCE)
-#define SAH_TRACEZ_DEBUG2(zone,format, ...) sahTraceZ(TRACE_LEVEL_DEBUG2,zone,"%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(zone), SAHTRACE_DEBUG, ##__VA_ARGS__ , SAHTRACE_SOURCE)
+#define SAH_TRACE_DEBUG2(format, ...) sahTrace(TRACE_LEVEL_DEBUG2, "%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(""), SAHTRACE_DEBUG, ## __VA_ARGS__, SAHTRACE_SOURCE)
+#define SAH_TRACEZ_DEBUG2(zone, format, ...) sahTraceZ(TRACE_LEVEL_DEBUG2, zone, "%s%-7.7s%s - %s[%s]%s%s" format "%s - %s(%s@%s:%d)%s", SAHTRACE_ZONE(zone), SAHTRACE_DEBUG, ## __VA_ARGS__, SAHTRACE_SOURCE)
 #else
 #define SAH_TRACE_DEBUG2(format, ...)       SAH_TRACE_DO_NOTHING
-#define SAH_TRACEZ_DEBUG2(zone,format, ...) SAH_TRACE_DO_NOTHING
+#define SAH_TRACEZ_DEBUG2(zone, format, ...) SAH_TRACE_DO_NOTHING
 #endif
 
 #endif

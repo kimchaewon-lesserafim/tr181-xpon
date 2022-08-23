@@ -24,7 +24,7 @@ OBJECTS := $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 CFLAGS += -Werror -Wall -Wextra \
           -Wformat=2 -Wshadow \
           -Wwrite-strings -Wredundant-decls \
-          -Wpedantic -Wno-attributes \
+          -Wno-attributes \
           -Wno-format-nonliteral \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
           -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500

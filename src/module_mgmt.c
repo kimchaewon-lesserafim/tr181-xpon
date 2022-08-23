@@ -87,10 +87,10 @@ typedef struct _pon_stat_function {
 
 static const pon_stat_function_t PON_STAT_FUNCTIONS[] = {
 
-    { .name = "dm_instance_added",   .impl = dm_instance_added   },
+    { .name = "dm_instance_added", .impl = dm_instance_added   },
     { .name = "dm_instance_removed", .impl = dm_instance_removed },
-    { .name = "dm_object_changed",   .impl = dm_object_changed   },
-    { .name = "omci_reset_mib",      .impl = omci_reset_mib      },
+    { .name = "dm_object_changed", .impl = dm_object_changed   },
+    { .name = "omci_reset_mib", .impl = omci_reset_mib      },
     { .name = NULL, .impl = NULL } /* sentinel */
 };
 
