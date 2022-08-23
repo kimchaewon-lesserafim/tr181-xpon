@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.1 - 2022-08-23(13:37:25 +0000)
+
+### New
+
+- - Create PON manager
+- ci: add gitlab-ci.yml
+
 ## Release v1.0.0 - 2022-08-22(14:34:37 +0000)
 
 ### New
