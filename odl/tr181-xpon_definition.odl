@@ -77,7 +77,7 @@
             part implements the PON HAL, aka the PON lower-level API.
         */
         %read-only string Module {
-            default "mod_xpon-prpl";
+            default "mod-xpon-prpl";
             on action validate call check_maximum_length 64;
         }
 
