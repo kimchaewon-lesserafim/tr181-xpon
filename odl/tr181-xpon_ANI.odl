@@ -429,6 +429,13 @@
                 on action validate call check_maximum_length 256;
             }
 
+            /**
+                HW version.
+            */
+            %read-only string ModuleVersion {
+                on action validate call check_maximum_length 256;
+            }
+
             %read-only string ModuleFirmwareVersion {
                 on action validate call check_maximum_length 256;
             }
