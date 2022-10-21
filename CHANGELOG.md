@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.4 - 2022-10-21(15:02:27 +0000)
+
+### Other
+
+- - XPON manager: ModuleVersion of Transceiver is missing
+
 ## Release v1.0.3 - 2022-08-30(11:58:02 +0000)
 
 ### Fixes
