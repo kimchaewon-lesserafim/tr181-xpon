@@ -109,10 +109,9 @@ static const param_info_t GEM_PORT_PARAMS[] = {
 
 static const param_info_t TRANSCEIVER_PARAMS[] = {
     { .name = "Identifier", .type = AMXC_VAR_ID_UINT32  },
-    { .name = "ModuleVendor", .type = AMXC_VAR_ID_CSTRING },
-    { .name = "ModuleName", .type = AMXC_VAR_ID_CSTRING },
-    { .name = "ModuleVersion", .type = AMXC_VAR_ID_CSTRING },
-    { .name = "ModuleFirmwareVersion", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "VendorName", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "VendorPartNumber", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "VendorRevision", .type = AMXC_VAR_ID_CSTRING },
     { .name = "PONMode", .type = AMXC_VAR_ID_CSTRING },
     { .name = "Connector", .type = AMXC_VAR_ID_CSTRING },
     { .name = "NominalBitRateDownstream", .type = AMXC_VAR_ID_UINT32  },

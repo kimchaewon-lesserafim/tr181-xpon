@@ -165,13 +165,13 @@
             The object Transceiver has a parameter of the same name. For proper
             operation, the PON mode of the transceiver(s) corresponding to this
             ANI must be equal to the PON mode of this ANI. But a user might e.g.
-            accidentally insert a GPON SFP while the PON mode of the ANI is
+            accidentally insert a G-PON SFP while the PON mode of the ANI is
             XGS-PON.
         */
         %read-only string PONMode {
-            default "GPON";
+            default "Unknown";
             on action validate call check_enum
-                ["GPON", "XG-PON", "NG-PON2", "XGS-PON" ];
+                ["Unknown", "G-PON", "XG-PON", "NG-PON2", "XGS-PON" ];
         }
 
         /**
@@ -421,36 +421,37 @@
                 on action validate call check_maximum 255;
             }
 
-            %read-only string ModuleVendor {
+            /**
+              Vendor name. See [Table 4-1/SFF-8472].
+            */
+            %read-only string VendorName {
                 on action validate call check_maximum_length 256;
             }
-
-            %read-only string ModuleName {
+            /**
+              Vendor part number. See "Vendor PN" in [Table 4-1/SFF-8472].
+            */
+            %read-only string VendorPartNumber {
                 on action validate call check_maximum_length 256;
             }
 
             /**
-                HW version.
+              Vendor revision. See "Vendor rev" in [Table 4-1/SFF-8472].
             */
-            %read-only string ModuleVersion {
-                on action validate call check_maximum_length 256;
-            }
-
-            %read-only string ModuleFirmwareVersion {
+            %read-only string VendorRevision {
                 on action validate call check_maximum_length 256;
             }
 
             %read-only string PONMode {
-                default "GPON";
+                default "Unknown";
                 on action validate call check_enum
-                    ["GPON", "XG-PON", "NG-PON2", "XGS-PON" ];
+                    ["Unknown", "G-PON", "XG-PON", "NG-PON2", "XGS-PON" ];
             }
 
             // Connector type.
             %read-only string Connector {
-                default "LC";
+                default "Unknown";
                 on action validate call check_enum
-                    ["LC", "SC", "ST", "FC", "MT-RJ"];
+                    ["Unknown", "LC", "SC", "ST", "FC", "MT-RJ"];
             }
 
             // Nominal data rate downstream in kbps.

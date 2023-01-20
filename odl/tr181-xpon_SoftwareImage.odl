@@ -77,10 +77,6 @@
 
         /**
             The ID as assigned by the CPE to this SoftwareImage entry.
-
-            If the ONU is managed via OMCI, it is recommended to use the value
-            the ONU assigned to the attribute Managed entity ID of the Software
-            image ME instance corresponding to this instance of SoftwareImage.
         */
         %unique %key uint32 ID {
             on action validate call check_maximum 1;
