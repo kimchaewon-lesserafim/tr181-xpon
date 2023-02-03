@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.5 - 2023-02-03(18:54:41 +0000)
+
+### Other
+
+- - [PRPL][PON] Handle open issues including BBF changes
+
 ## Release v1.0.4 - 2022-10-21(15:02:27 +0000)
 
 ### Other
