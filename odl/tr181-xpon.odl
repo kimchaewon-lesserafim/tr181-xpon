@@ -3,6 +3,7 @@
 %config {
     // Application name
     name = "tr181-xpon";
+    mod_name = "mod_nm";
 
     import-dbg = true;
 
@@ -15,22 +16,28 @@
     };
     trace-zones = {
         "xpon" = 200,
-        "module" = 200
+        "module" = 200,
+        "nm_populate" = 200
+    };
+
+    NetModel = "nm_EUNI";
+    nm_EUNI = {
+        InstancePath = "XPON\.ONU\..*\.EthernetUNI.",
+        Tags = "xpon netdev upstream",
+        Prefix = "xpon-"
     };
 }
 
+requires "NetModel.";
+
 import "${name}.so" as "${name}";
+import "mod-netmodel.so" as "${mod_name}";
 
 #include "mod_sahtrace.odl";
 include "${definition_file}";
 include "${defaults_file}";
 
 %define {
+    entry-point mod_nm.mod_netmodel_main;
     entry-point tr181-xpon.xpon_mngr_main;
 }
-
-
-
-
-
-
