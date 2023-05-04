@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.0 - 2023-05-04(09:40:03 +0000)
+
+### New
+
+- Sync xpon EthernetUNI with NetModel
+
 ## Release v1.0.5 - 2023-02-03(18:54:41 +0000)
 
 ### Other
