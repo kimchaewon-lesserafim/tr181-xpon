@@ -79,5 +79,6 @@ void pon_ctrl_set_enable(const char* const path, bool enable);
 int pon_ctrl_get_list_of_instances(const char* const path, amxc_var_t* ret);
 int pon_ctrl_get_object_content(const char* const path, uint32_t index, amxc_var_t* ret);
 int pon_ctrl_get_param_values(const char* const path, const char* const names, amxc_var_t* ret);
+void pon_ctrl_handle_file_descriptor(int fd);
 
 #endif

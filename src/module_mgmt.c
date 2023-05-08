@@ -90,7 +90,10 @@ static const pon_stat_function_t PON_STAT_FUNCTIONS[] = {
     { .name = "dm_instance_added", .impl = dm_instance_added   },
     { .name = "dm_instance_removed", .impl = dm_instance_removed },
     { .name = "dm_object_changed", .impl = dm_object_changed   },
+    { .name = "dm_add_or_change_instance", .impl = dm_add_or_change_instance },
     { .name = "omci_reset_mib", .impl = omci_reset_mib      },
+    { .name = "watch_file_descriptor_start", .impl = watch_file_descriptor_start },
+    { .name = "watch_file_descriptor_stop", .impl = watch_file_descriptor_stop },
     { .name = NULL, .impl = NULL } /* sentinel */
 };
 

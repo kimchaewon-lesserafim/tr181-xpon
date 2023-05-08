@@ -75,6 +75,9 @@
 int dm_instance_added(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int dm_instance_removed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int dm_object_changed(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int dm_add_or_change_instance(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 int omci_reset_mib(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int watch_file_descriptor_start(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
+int watch_file_descriptor_stop(const char* function_name, amxc_var_t* args, amxc_var_t* ret);
 
 #endif

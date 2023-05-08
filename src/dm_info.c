@@ -161,6 +161,7 @@ static const param_info_t TC_ALARMS_PARAMS[] = {
 const object_info_t OBJECT_INFO[obj_id_nbr] = {
     {
         .id = obj_id_onu,
+        .name = "ONU",
         .generic_path = "XPON.ONU",
         .key_name = NAME_PARAM,
         .singletons = NULL,
@@ -171,6 +172,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_software_image,
+        .name = "SoftwareImage",
         .generic_path = "XPON.ONU.x.SoftwareImage",
         .key_name = "ID",
         .key_max_value = 1,
@@ -182,6 +184,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_ethernet_uni,
+        .name = "EthernetUNI",
         .generic_path = "XPON.ONU.x.EthernetUNI",
         .key_name = NAME_PARAM,
         .singletons = NULL,
@@ -192,6 +195,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_ani,
+        .name = "ANI",
         .generic_path = "XPON.ONU.x.ANI",
         .key_name = NAME_PARAM,
         .singletons = "TC.ONUActivation,TC.PerformanceThresholds,TC.Alarms",
@@ -202,6 +206,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_gem_port,
+        .name = "GEMPort",
         .generic_path = "XPON.ONU.x.ANI.x.TC.GEM.Port",
         .key_name = "PortID",
         .key_max_value = 65534,
@@ -213,6 +218,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_transceiver,
+        .name = "Transceiver",
         .generic_path = "XPON.ONU.x.ANI.x.Transceiver",
         .key_name = "ID",
         .key_max_value = 1,
@@ -224,6 +230,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_ani_tc_onu_activation,
+        .name = "ONUActivation",
         .generic_path = "XPON.ONU.x.ANI.x.TC.ONUActivation",
         .key_name = NULL,
         .singletons = NULL,
@@ -234,6 +241,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_ani_tc_performance_thresholds,
+        .name = "PerformanceThresholds",
         .generic_path = "XPON.ONU.x.ANI.x.TC.PerformanceThresholds",
         .key_name = NULL,
         .singletons = NULL,
@@ -244,6 +252,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
     },
     {
         .id = obj_id_ani_tc_alarms,
+        .name = "TC.Alarms",
         .generic_path = "XPON.ONU.x.ANI.x.TC.Alarms",
         .key_name = NULL,
         .singletons = NULL,
@@ -280,7 +289,7 @@ bool dm_info_init(void) {
  * Convert an actual path to a generic path.
  *
  * @param[in] path  actual path with real instance indexes, e.g.,
- *                  "XPON.ONU.1.ANI.1.Transceiver
+ *                  "XPON.ONU.1.ANI.1.Transceiver"
  * @param[in,out] generic_path  the function returns the generic version of
  *     @a path. The generic version of a path is the path with all instance
  *     indexes replaced by 'x', e.g., "XPON.ONU.x.ANI.x.Transceiver".

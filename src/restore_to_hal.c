@@ -69,6 +69,8 @@
 #include <amxc/amxc.h>
 #include <amxp/amxp_timer.h>
 
+#include "data_model.h"         /* dm_get_nr_of_ethernet_uni_instances() */
+#include "dm_info.h"            /* dm_get_object_id() */
 #include "pon_ctrl.h"           /* pon_ctrl_set_enable() */
 #include "xpon_mgr_constants.h" /* SHORT_TIMEOUT_MS */
 #include "xpon_trace.h"
@@ -79,14 +81,34 @@ static amxc_llist_t s_rth_tasks;
 /* Timer to process tasks in s_rth_tasks */
 static amxp_timer_t* s_timer_handle_rth_tasks = NULL;
 
+static const uint8_t MAX_CHECKS_ON_NR_OF_UNIS_AND_ANIS = 4;
+
 /**
  * Task to enable an object in the HAL.
  *
  * - path: path of object to be enabled, e.g. "XPON.ONU.1"
+ *
+ * - cntr: when enabling an XPON.ONU instance, tr181-xpon waits for a few
+ *     seconds until the XPON.ONU instance has at least one EthernetUNI instance
+ *     and one ANI instance. Enabling the XPON.ONU instance before tr181-xpon
+ *     has discovered its EthernetUNI or ANI instance(s) might cause errors.
+ *     E.g. the vendor module might already try to update the Status field of
+ *     the EthernetUNI instance. This counter keeps track of how many times
+ *     tr181-xpon checked the number of EthernetUNIs and ANIs of the XPON.ONU
+ *     instance given by 'path'. If the counter goes above
+ *     MAX_CHECKS_ON_NR_OF_UNIS_AND_ANIS, tr181-xpon enables the XPON.UNI
+ *     instance even if its number of EthernetUNIs or ANIs is still 0. The
+ *     field 'cntr' tracks more or less a number of seconds. By setting the
+ *     MAX_CHECKS value to 4, tr181-xpon waits max about 4 to 5 seconds
+ *     for both an EthernetUNI and ANI to appear.
+ *     If 'path' refers to something else than an XPON.ONU instance, this
+ *     counter is don't care.
+ *
  * - it: iterator to put it in s_rth_tasks
  */
 typedef struct _rth_task {
     amxc_string_t path;
+    uint8_t cntr;
     amxc_llist_it_t it;
 } rth_task_t;
 
@@ -132,12 +154,23 @@ static void rth_task_delete(amxc_llist_it_t* hit) {
 }
 
 /**
- * Handle all tasks in the list s_rth_tasks and then clear the list.
+ * Handle all tasks in the list s_rth_tasks to restore their Enable=1 setting.
  *
- * Handling a task is calling pon_ctrl_set_enable() for the path/object in the
- * task.
+ * For each task in the list, do the following:
+ *
+ * - If the path in the task does not refer to an XPON.ONU instance, call
+ *   pon_ctrl_set_enable(), remove the task from the list and delete it.
+ *
+ * - If the path in the task refers to an XPON.ONU instance, check its number of
+ *   EthernetUNIs and ANIs. If they are both non zero, or if the 'cntr' field of
+ *   the task is larger than MAX_CHECKS_ON_NR_OF_UNIS_AND_ANIS, call
+ *   pon_ctrl_set_enable(), remove the task from the list and delete it. Else
+ *   increment the field 'cntr' and keep the task in the list. See doc of field
+ *   'cntr' of 'struct _rth_task' above for more info on this behavior.
+ *
+ * Restart @a timer with timeout of 1 s if there are still tasks in the list.
  */
-static void handle_rth_tasks(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
+static void handle_rth_tasks(amxp_timer_t* timer, UNUSED void* priv) {
 
     if(amxc_llist_is_empty(&s_rth_tasks)) {
         SAH_TRACEZ_WARNING(ME, "No tasks");
@@ -146,12 +179,43 @@ static void handle_rth_tasks(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
 
     rth_task_t* task;
     const char* path;
-    amxc_llist_iterate(it, &s_rth_tasks) {
+    object_id_t id;
+    bool delete_item;
+    uint32_t n_ethernet_unis;
+    uint32_t n_anis;
+    amxc_llist_for_each(it, &s_rth_tasks) {
+        delete_item = true;
         task = amxc_llist_it_get_data(it, rth_task_t, it);
         path = amxc_string_get(&task->path, 0);
-        pon_ctrl_set_enable(path, /*enable=*/ true);
+        id = dm_get_object_id(path);
+        SAH_TRACEZ_DEBUG(ME, "path='%s'", path);
+        if(obj_id_onu == id) {
+            n_ethernet_unis = dm_get_nr_of_ethernet_uni_instances(path);
+            n_anis = dm_get_nr_of_ani_instances(path);
+            SAH_TRACEZ_DEBUG(ME, "path='%s' n_ethernet_unis=%d n_anis=%d cntr=%d",
+                             path, n_ethernet_unis, n_anis, task->cntr);
+            if((n_ethernet_unis != 0) && (n_anis != 0)) {
+                pon_ctrl_set_enable(path, /*enable=*/ true);
+            } else if(task->cntr > MAX_CHECKS_ON_NR_OF_UNIS_AND_ANIS) {
+                SAH_TRACEZ_WARNING(ME, "Enable %s despite n_ethernet_unis=%d n_anis=%d",
+                                   path, n_ethernet_unis, n_anis);
+                pon_ctrl_set_enable(path, /*enable=*/ true);
+            } else {
+                ++task->cntr;
+                delete_item = false;
+            }
+        } else {
+            pon_ctrl_set_enable(path, /*enable=*/ true);
+        }
+        if(delete_item) {
+            amxc_llist_it_take(it);
+            rth_task_clean(task);
+            free(task);
+        }
     }
-    amxc_llist_clean(&s_rth_tasks, rth_task_delete);
+    if(!amxc_llist_is_empty(&s_rth_tasks)) {
+        amxp_timer_start(timer, /*timeout_msec=*/ 1000);
+    }
 }
 
 

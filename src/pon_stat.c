@@ -64,7 +64,18 @@
 
 #include <amxc/amxc_macros.h> /* UNUSED */
 
-#include "data_model.h"
+/**
+ * amxo.h includes amxo_types.h, which requires amxd/amxd_types.h. That header
+ * needs amxp_signal_mngr_t.
+ */
+#include <amxp/amxp.h>
+#include <amxc/amxc.h>
+#include <amxd/amxd_types.h>
+#include <amxo/amxo.h>    /* amxo_connection_add() */
+
+#include "data_model.h"   /* dm_add_instance() */
+#include "dm_xpon_mngr.h" /* xpon_mngr_get_parser() */
+#include "pon_ctrl.h"     /* handle_file_descriptor() */
 #include "xpon_trace.h"
 
 
@@ -116,6 +127,46 @@ int dm_object_changed(UNUSED const char* function_name,
 }
 
 /**
+ * Add or update an instance in the XPON DM.
+ *
+ * @param[in] args : must be htable with the keys 'path' and 'index'. It must
+ *                   also have the key 'keys' if the instance does not yet
+ *                   exist, else it must have the key 'parameters'. It's
+ *                   recommended that 'args' has all those 4 keys. See below
+ *                   for more info.
+ *
+ * The function checks if the instance exists. If the instance does not exist,
+ * this component ends up calling 'dm_add_instance()', else it ends up calling
+ * 'dm_change_object()'.
+ *
+ * More info about the parameter @a args:
+ *
+ * The path in @a args must be the template path, e.g.
+ * "XPON.ONU.1.SoftwareImage".
+ *
+ * If the function finds out the instance does not exist yet, it demands the
+ * same from @a args as dm_instance_added(): it must be an htable with the keys
+ * 'path', 'index' and 'keys'.
+ *
+ * If the function finds out the instance already exists, it demands the same
+ * from @a args as dm_object_changed(): it must be htable with the keys 'path'
+ * and 'parameters'.
+ *
+ * Hence when calling this function, it's recommended @a args is htable with
+ * the keys 'path', 'index', 'keys' and 'parameters'. Then the function finds
+ * the required keys, independent from whether the instance already exists or
+ * not.
+ *
+ * @return 0 on success, else -1.
+ */
+int dm_add_or_change_instance(UNUSED const char* function_name,
+                              amxc_var_t* args,
+                              UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_INFO(ME, "called");
+    return dm_add_or_change_instance_impl(args);
+}
+
+/**
  * Notify plugin an OMCI reset MIB message was received for an ONU.
  *
  * @param[in] args : must be htable with the key 'index'. The 'index' must
@@ -130,5 +181,85 @@ int omci_reset_mib(UNUSED const char* function_name,
 
     SAH_TRACEZ_INFO(ME, "called");
     return dm_omci_reset_mib(args);
+}
+
+static void handle_fd(int fd, UNUSED void* priv) {
+    when_false_trace(fd > 0, exit, ERROR, "Invalid fd [%d]", fd);
+
+    SAH_TRACEZ_DEBUG(ME, "fd=%d readable", fd);
+    pon_ctrl_handle_file_descriptor(fd);
+
+exit:
+    return;
+}
+
+
+static int watch_file_descriptor_common(amxc_var_t* args,
+                                        bool start) {
+    int rc = -1;
+    amxo_parser_t* const parser = xpon_mngr_get_parser();
+    when_null(parser, exit);
+    when_null(args, exit);
+
+    const uint32_t type = amxc_var_type_of(args);
+    when_false_trace(type == AMXC_VAR_ID_FD, exit, ERROR,
+                     "Type of 'args' = %d != FD", type);
+    const int fd = amxc_var_constcast(fd_t, args);
+    when_false_trace(fd > 0, exit, ERROR, "Invalid fd [%d]", fd);
+
+    if(start) {
+        if(amxo_connection_add(parser, fd, handle_fd, NULL, AMXO_CUSTOM, NULL) != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to start monitoring fd=%d", fd);
+            goto exit;
+        }
+    } else {
+        if(amxo_connection_remove(parser, fd) != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to stop monitoring fd=%d", fd);
+            goto exit;
+        }
+    }
+
+    rc = 0;
+
+exit:
+    return rc;
+}
+
+/**
+ * Start monitoring a file descriptor.
+ *
+ * @param[in] args : must be of type AMXC_VAR_ID_FD.
+ *
+ * Examples for the file descriptor:
+ * - file descriptor of the socket the vendor module uses for IPC with the
+ *   vendor specific PON/OMCI stack.
+ * - file descriptor of a socket to monitor netlink messages from the kernel.
+ * - ...
+ *
+ * @return 0 on success, else -1.
+ */
+int watch_file_descriptor_start(UNUSED const char* function_name,
+                                amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
+    return watch_file_descriptor_common(args, /*start=*/ true);
+}
+
+/**
+ * Stop monitoring a file descriptor.
+ *
+ * @param[in] args : must be of type AMXC_VAR_ID_FD.
+ *
+ * Examples for the file descriptor:
+ * - file descriptor of the socket the vendor module uses for IPC with the
+ *   vendor specific PON/OMCI stack.
+ * - file descriptor of a socket to monitor netlink messages from the kernel.
+ * - ...
+ *
+ * @return 0 on success, else -1.
+ */
+int watch_file_descriptor_stop(UNUSED const char* function_name,
+                               amxc_var_t* args,
+                               UNUSED amxc_var_t* ret) {
+    return watch_file_descriptor_common(args, /*start=*/ false);
 }
 

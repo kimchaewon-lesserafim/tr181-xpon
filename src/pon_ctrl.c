@@ -76,6 +76,7 @@ static const char* const SET_ENABLE = "set_enable";
 static const char* const GET_LIST_OF_INSTANCES = "get_list_of_instances";
 static const char* const GET_OBJECT_CONTENT = "get_object_content";
 static const char* const GET_PARAM_VALUES = "get_param_values";
+static const char* const HANDLE_FILE_DESCRIPTOR = "handle_file_descriptor";
 
 static int call_pon_ctrl_function_common(const char* const func_name,
                                          amxc_var_t* args,
@@ -256,5 +257,25 @@ int pon_ctrl_get_param_values(const char* const path,
 
     amxc_var_clean(&args);
     return rc;
+}
+
+/**
+ * Ask vendor module to handle (a message arriving on) a file descriptor.
+ *
+ * @param[in] fd  the file descriptor to handle
+ *
+ * Examples for the file descriptor:
+ * - file descriptor of the socket the vendor module uses for IPC with the
+ *   vendor specific PON/OMCI stack.
+ * - file descriptor of a socket to monitor netlink messages from the kernel.
+ * - ...
+ */
+void pon_ctrl_handle_file_descriptor(int fd) {
+
+    amxc_var_t var;
+    amxc_var_init(&var);
+    amxc_var_set(fd_t, &var, fd);
+    call_pon_ctrl_function_common(HANDLE_FILE_DESCRIPTOR, &var, NULL);
+    amxc_var_clean(&var);
 }
 

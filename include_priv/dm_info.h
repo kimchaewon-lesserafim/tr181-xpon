@@ -100,6 +100,8 @@ typedef struct _param_info {
  * Info which is known at compile time about an object in the XPON DM.
  *
  * - id: unique ID identifying an object in the DM
+ * - name: symbolic name for 'id'. Mainly intended for log messages. E.g.,
+ *     "SoftwareImage".
  * - generic_path: object path with all instance indexes replaced by 'x', e.g.,
  *     "XPON.ONU.x.SoftwareImage"
  * - key_name: the name of the parameter which is the unique key of the
@@ -118,6 +120,7 @@ typedef struct _param_info {
  */
 typedef struct _object_info {
     object_id_t id;
+    const char* name;
     const char* generic_path;
     const char* key_name;
     uint32_t key_max_value;

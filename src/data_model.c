@@ -99,6 +99,12 @@ static const char* CHANGE_OBJ_ARGS_REQUIRED[CHANGE_OBJ_N_ARGS_REQUIRED] = {
     "path", "parameters"
 };
 
+#define ADD_OR_CHANGE_INST_N_ARGS_REQUIRED 2
+static const char* ADD_OR_CHANGE_INST_ARGS_REQUIRED[ADD_OR_CHANGE_INST_N_ARGS_REQUIRED] = {
+    "path", "index"
+};
+
+
 /**
  * Info related to actions done on the DM.
  *
@@ -202,7 +208,7 @@ exit:
  * @param[in] keys_required    list of keys which must be present in @a args
  * @param[in] n_keys_required  number of elements in @a keys_required
  *
- * @a args must always have an entry with key 'path'.  The function assigns its
+ * @a args must always have an entry with key 'path'. The function assigns its
  * value to info->path. It derives the object ID from the path with
  * dm_get_object_id() and assigns it to info->obj_id.
  *
@@ -257,6 +263,14 @@ static bool process_args_common(const amxc_var_t* const args,
     const object_id_t obj_id = dm_get_object_id(path);
     when_false_trace(obj_id_unknown != obj_id, exit, ERROR,
                      "path='%s': failed to get ID", path);
+
+    /* Get 'index' if it's in 'args' even it's not required */
+    if((index == 0) && amxc_htable_contains(htable, "index")) {
+        index = GET_UINT32(args, "index");
+        if(0 == index) {
+            SAH_TRACEZ_ERROR(ME, "Failed to get valid index");
+        }
+    }
 
     info->path = path;
     info->index = index;
@@ -381,15 +395,14 @@ exit:
 }
 
 /**
- * Add set value action to a transaction to set one or more params of an object.
+ * Add set value actions to a transaction to set params of an object.
  *
  * @param[in,out] transaction  transaction to add set value actions to
  * @param[in] params           htable with values for one or more params of an object
  * @param[in] id               object ID
  *
- * The function calls dm_get_object_param_info() to get a list of all known
- * params for the object. For each params, it checks if a value is present in @a
- * params. If yes, it adds a set value action to @a transaction.
+ * The function iterates over all elements in @a params. It adds a set value
+ * action to @a transaction for each known element.
  *
  * @return true on success, else false
  */
@@ -401,37 +414,58 @@ static bool add_params_to_transaction(amxd_trans_t* transaction,
     const amxc_htable_t* const params_table = amxc_var_constcast(amxc_htable_t, params);
     when_null(params_table, exit);
 
-    const param_info_t* param_info;
-    uint32_t size;
+    const object_info_t* const obj_info = dm_get_object_info(id);
+    when_null(obj_info, exit);
 
-    if(!dm_get_object_param_info(id, &param_info, &size)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get info about params of object with ID=%d", id);
+    const param_info_t* param_info;
+    const param_info_t* single_param;
+    uint32_t n_params;
+
+    if(!dm_get_object_param_info(id, &param_info, &n_params)) {
+        SAH_TRACEZ_ERROR(ME, "%s: failed to get info about its params", obj_info->name);
         goto exit;
     }
 
     amxc_var_t* param_value = NULL;
     uint32_t i;
-    for(i = 0; i < size; ++i) {
-        if(amxc_htable_contains(params_table, param_info[i].name)) {
-            param_value =
-                amxc_var_get_key(params, param_info[i].name, AMXC_VAR_FLAG_DEFAULT);
-            if(NULL == param_value) {
-                SAH_TRACEZ_ERROR(ME, "Failed to get value for %s", param_info[i].name);
-                continue;
-            }
-            if(amxc_var_type_of(param_value) != param_info[i].type) {
-                SAH_TRACEZ_ERROR(ME, "Type of parameter %s: %d != expected=%d",
-                                 param_info[i].name, amxc_var_type_of(param_value),
-                                 param_info[i].type);
-                continue;
-            }
-            if(amxd_trans_set_param(transaction, param_info[i].name, param_value)) {
-                SAH_TRACEZ_ERROR(ME, "Failed to add value for %s to transaction",
-                                 param_info[i].name);
+    const char* key;
+
+    amxc_htable_for_each(it, params_table) {
+        single_param = NULL;
+        key = amxc_htable_it_get_key(it);
+        if(!key) {
+            continue;
+        }
+        for(i = 0; i < n_params; ++i) {
+            if((strncmp(key, param_info[i].name, strlen(key)) == 0) &&
+               (strlen(key) == strlen(param_info[i].name))) {
+                single_param = &param_info[i];
+                break; /* out of for loop */
             }
         }
+        if(NULL == single_param) {
+            SAH_TRACEZ_WARNING(ME, "%s: unknown param name: %s", obj_info->name, key);
+            continue;
+        }
+        param_value = GET_ARG(params, key);
+        if(NULL == param_value) {
+            SAH_TRACEZ_ERROR(ME, "%s: failed to get value for %s", obj_info->name, key);
+            continue;
+        }
+        if(amxc_var_type_of(param_value) != single_param->type) {
+            SAH_TRACEZ_ERROR(ME, "%s: type of parameter %s: %d != expected=%d",
+                             obj_info->name, key, amxc_var_type_of(param_value),
+                             single_param->type);
+            continue;
+        }
+        if(amxd_trans_set_param(transaction, key, param_value)) {
+            SAH_TRACEZ_ERROR(ME, "%s: failed to add value for %s to transaction",
+                             obj_info->name, key);
+        } else {
+            SAH_TRACEZ_DEBUG(ME, "%s: added value for %s to transaction",
+                             obj_info->name, key);
+        }
     }
-
     rv = true;
 
 exit:
@@ -692,7 +726,9 @@ exit:
 /**
  * Update one of more params of an object in the XPON DM.
  *
- * @param[in] args : must be htable with the keys 'path' and 'parameters'
+ * @param[in] args : must be htable with the keys 'path' and 'parameters'. If it
+ *                   has a non-zero value for 'index', the function assumes the
+ *                   caller wants to update the instance 'path'.'index'.
  *
  * @return 0 on success, else -1.
  */
@@ -711,12 +747,26 @@ int dm_change_object(const amxc_var_t* const args) {
         goto exit;
     }
 
-    amxd_object_t* object = amxd_dm_findf(dm, "%s", info.path);
+    amxc_string_t path;
+    amxc_string_init(&path, 0);
+    amxc_string_set(&path, info.path);
+
+    SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", info.path, info.index);
+
+    if(info.index) {
+        /* Assume caller wants to update 'path'.'index' */
+        amxc_string_appendf(&path, ".%d", info.index);
+    }
+    const char* const path_cstr = amxc_string_get(&path, 0);
+
+    amxd_object_t* object = amxd_dm_findf(dm, "%s", path_cstr);
     if(!object) {
-        SAH_TRACEZ_WARNING(ME, "%s does not exist: ignore object-changed", info.path);
+        SAH_TRACEZ_WARNING(ME, "%s does not exist: ignore object-changed", path_cstr);
+        amxc_string_clean(&path);
         rc = 0;
         goto exit;
     }
+    amxc_string_clean(&path);
 
     amxd_trans_t transaction;
     amxd_trans_init(&transaction);
@@ -739,7 +789,65 @@ exit_cleanup:
     amxd_trans_clean(&transaction);
 exit:
     return rc;
+}
 
+/**
+ * Add or update an instance in the XPON DM.
+ *
+ * @param[in] args : must be htable with the keys 'path' and 'index'. It must
+ *                   also have the key 'keys' if the instance does not yet
+ *                   exist, else it must have the key 'parameters'. It's
+ *                   recommended that 'args' has all those 4 keys. See below
+ *                   for more info.
+ *
+ * The function checks if the instance exists. If the instance does not exist,
+ * the function calls 'dm_add_instance()', else it calls 'dm_change_object()'.
+ *
+ * More info about the parameter @a args:
+ * The path in @a args must be the template path, e.g.
+ * "XPON.ONU.1.SoftwareImage".
+ *
+ * If the function finds out the instance does not exist yet, it demands the
+ * same from @a args as dm_instance_added(): it must be an htable with the keys
+ * 'path', 'index' and 'keys'.
+ *
+ * If the function finds out the instance already exists, it demands the same
+ * from @a args as dm_object_changed(): it must be an htable with the keys
+ * 'path' and 'parameters'. If dm_object_changed() sees that @a args has a value
+ * for 'index', it assumes the caller wants to change path.index, not path.
+ *
+ * Hence when calling this function, it's recommended @a args is htable with
+ * the keys 'path', 'index', 'keys' and 'parameters'. Then the function finds
+ * the required keys, independent from whether the instance already exists or
+ * not.
+ *
+ * @return 0 on success, else -1.
+ */
+int dm_add_or_change_instance_impl(const amxc_var_t* const args) {
+
+    int rc = -1;
+
+    SAH_TRACEZ_DEBUG2(ME, "called");
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    when_null(dm, exit);
+
+    dm_action_info_t info;
+    if(!process_args_common(args, &info, ADD_OR_CHANGE_INST_ARGS_REQUIRED,
+                            ADD_OR_CHANGE_INST_N_ARGS_REQUIRED)) {
+        goto exit;
+    }
+
+    if(dm_does_instance_exist(info.path, info.index)) {
+        SAH_TRACEZ_DEBUG(ME, "Change %s.%d", info.path, info.index);
+        return dm_change_object(args);
+    } else {
+        SAH_TRACEZ_DEBUG(ME, "Add %s.%d", info.path, info.index);
+        return dm_add_instance(args);
+    }
+
+exit:
+    return rc;
 }
 
 /**
@@ -920,21 +1028,53 @@ exit:
 }
 
 /**
- * Return the number of instances of XPON.ONU.
+ * Return the number of instances of a template object.
+ *
+ * @param[in] path  path of a template object, e.g., "XPON.ONU" or
+ *                  "XPON.ONU.1.ANI"
  */
-uint32_t dm_get_nr_of_onu_instances(void) {
+static uint32_t get_nr_of_instances(const char* const path) {
 
     uint32_t result = 0;
 
     amxd_dm_t* const dm = xpon_mngr_get_dm();
     when_null(dm, exit);
 
-    const amxd_object_t* const xpon_onu = amxd_dm_findf(dm, "XPON.ONU");
-    when_null_trace(xpon_onu, exit, ERROR, "XPON.ONU not found");
+    const amxd_object_t* const object = amxd_dm_findf(dm, "%s", path);
+    when_null_trace(object, exit, ERROR, "%s not found", path);
 
-    result = amxd_object_get_instance_count(xpon_onu);
+    result = amxd_object_get_instance_count(object);
 
 exit:
     return result;
+}
+
+/**
+ * Return the number of instances of XPON.ONU.
+ */
+uint32_t dm_get_nr_of_onu_instances(void) {
+    return get_nr_of_instances("XPON.ONU");
+}
+
+/**
+ * Return the number of EthernetUNI instances for a certain XPON.ONU instance.
+ *
+ * @param[in] path  path of a certain XPON.ONU instance, e.g. "XPON.ONU.1"
+ */
+uint32_t dm_get_nr_of_ethernet_uni_instances(const char* const onu_path) {
+    char path[64];
+    snprintf(path, 64, "%s.EthernetUNI", onu_path);
+    return get_nr_of_instances(path);
+}
+
+/**
+ * Return the number of ANI instances for a certain XPON.ONU instance.
+ *
+ * @param[in] path  path of a certain XPON.ONU instance, e.g. "XPON.ONU.1"
+ */
+uint32_t dm_get_nr_of_ani_instances(const char* const onu_path) {
+    char path[64];
+    snprintf(path, 64, "%s.ANI", onu_path);
+    return get_nr_of_instances(path);
 }
 
