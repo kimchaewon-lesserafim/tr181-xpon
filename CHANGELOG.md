@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.1 - 2023-05-08(08:54:39 +0000)
+
+### Other
+
+- tr181-xpon: add features and improve implementation
+
 ## Release v1.1.0 - 2023-05-04(09:40:03 +0000)
 
 ### New
