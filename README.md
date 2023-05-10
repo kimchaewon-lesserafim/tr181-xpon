@@ -1,1 +1,74 @@
 # tr181-xpon
+
+## Abbreviations
+
+| Abbreviation | Meaning    |
+|--------------|------------|
+| DM           | data model |
+
+## Howto test in a docker container
+
+Follow instructions on [Ambiorix getting started](https://gitlab.com/prpl-foundation/components/ambiorix/tutorials/getting-started) to create a container, and build and install the Ambiorix framework.
+
+Check out [tr181-xpon](https://gitlab.com/prpl-foundation/components/core/plugins/tr181-xpon) and an XPON vendor module somewhere in the workspace shared between the container and the host. Choose a vendor module which can be tested in a container.
+
+Because the container does not install netmodel, remove following lines from `odl/tr181-xpon.odl`:
+
+```
+requires "NetModel.";
+import "mod-netmodel.so" as "${mod_name}";
+    entry-point mod_nm.mod_netmodel_main;
+```
+
+If you want to run `tr181-xpon` with more logging, set the trace level of the zones `xpon` and `module` in `odl/tr181-xpon.odl` to 500:
+
+```
+    trace-zones = {
+        "xpon" = 500,
+        "module" = 500,
+        "nm_populate" = 200
+    };
+```
+
+:warning: Avoid committing `odl/tr181-xpon.odl` with those changes.
+
+All next steps must be done in the container. Compilation can be done in a shell without root permissions. The other steps must be done in a shell with root permissions.
+
+In the container, compile and install `tr181-xpon` and the vendor module: in the top level folder of each, run `make` and `sudo -E make install`.
+
+Ensure the folder with the vendor modules, `/usr/lib/amx/tr181-xpon/modules`, has only 1 vendor module: `tr181-xpon` will load the single vendor module from that folder.
+
+In a shell with root permissions, run following commands:
+
+```
+rm -f /var/log/messages; syslog-ng
+ubusd  &
+pcb_sysbus
+tail -f /var/log/messages
+```
+
+In another shell with root permissions, start `tr181-xpon`:
+
+```
+tr181-xpon
+```
+
+The `tr181-xpon` process should start and load the single vendor module. You can query the XPON DM in another shell, e.g. with `pcb_cli`:
+
+```
+pcb_cli "XPON?"
+```
+
+The DM should show the vendor module `tr181-xpon` loaded, and whether there was an error or not, e.g.:
+
+```
+XPON.ModuleName=mod-xpon-prpl
+XPON.ModuleError=0
+```
+
+It depends on the vendor module which next steps you can test. If the vendor module created one instance of `XPON.ONU`, e.g. `XPON.ONU.1`, it normally should be possible to enable the ONU:
+
+```
+pcb_cli "XPON.ONU.1.Enable=1"
+```
+
