@@ -74,7 +74,7 @@
 
 #include <stdbool.h>
 
-bool mod_module_mgmt_init(void);
+bool mod_module_mgmt_init(bool* module_error);
 const char* mod_get_vendor_module_loaded(void);
 void mod_module_mgmt_cleanup(void);
 

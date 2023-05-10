@@ -69,16 +69,19 @@
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
+#include <amxp/amxp_dir.h> /* amxp_dir_scan() */
 
-#include "data_model.h" /* dm_get_vendor_module() */
-#include "pon_stat.h"   /* dm_instance_added() */
+#include "data_model.h"    /* dm_get_vendor_module() */
+#include "pon_stat.h"      /* dm_instance_added() */
 #include "xpon_trace.h"
 
 #define MOD_PON_STAT "pon_stat"
 
+static const char* const MODULES_PATH = "/usr/lib/amx/tr181-xpon/modules/";
+
 static amxm_module_t* s_pon_stat_module = NULL;
-static bool s_vendor_module_loaded = false;
-static amxm_shared_object_t* s_so = NULL;
+static amxc_string_t s_module_name;              /* name of vendor module */
+static amxm_shared_object_t* s_module_so = NULL; /* vendor module loaded */
 
 typedef struct _pon_stat_function {
     const char* name;
@@ -125,41 +128,112 @@ exit:
     return rv;
 }
 
+
 /**
- * Load the vendor module specified in XPON.Module.
+ * Handle a module found by amxp_dir_scan() in find_vendor_module().
+ *
+ * @param[in] name: path to the vendor module, e.g.,
+ *                  "/usr/lib/amx/tr181-xpon/modules/mod-xpon-prpl.so"
+ *
+ * @return 0 on success: amxp_dir_scan() should continue scanning
+ * @return 1 on error: amxp_dir_scan() should stop scanning
+ */
+static int handle_vendor_module_match(const char* name, void* priv UNUSED) {
+    SAH_TRACEZ_DEBUG(ME, "match: '%s'", name);
+
+    int rc = 0; /* keep scanning */
+
+    amxc_string_t module;
+    amxc_string_init(&module, 0);
+    amxc_string_setf(&module, "%s", name);
+    amxc_string_replace(&module, MODULES_PATH, "", /*max= */ 1);
+    amxc_string_replace(&module, ".so", "", /*max= */ 1);
+    const char* const module_cstr = amxc_string_get(&module, 0);
+
+    if(amxc_string_is_empty(&s_module_name)) {
+        amxc_string_copy(&s_module_name, &module);
+        SAH_TRACEZ_DEBUG(ME, "Found vendor module: '%s.so'", module_cstr);
+        dm_set_vendor_module(module_cstr);
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Found more than one vendor module");
+        SAH_TRACEZ_ERROR(ME, "  modules found: %s.so, %s.so",
+                         amxc_string_get(&s_module_name, 0), module_cstr);
+        rc = 1; /* error, stop scanning */
+    }
+
+    amxc_string_clean(&module);
+    return rc;
+}
+
+/**
+ * Find vendor module in MODULES_PATH and assign its name to s_module_name.
+ */
+static bool find_vendor_module(void) {
+
+    const char* const filter = "d_type == DT_REG && d_name matches 'mod-xpon-.*\\.so'";
+
+    if(amxp_dir_scan(MODULES_PATH, filter, false, handle_vendor_module_match, NULL) != 0) {
+        /* handle_vendor_module_match() already logged error */
+        return false;
+    }
+
+    if(amxc_string_is_empty(&s_module_name)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to find vendor module");
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Find module with pattern 'mod-xpon-*.so' in MODULES_PATH and load it.
+ *
+ * If the function finds a module:
+ * - set s_module_name to the name of the module found, e.g. 'mod-xpon-prpl' if
+ *   the function found 'mod-xpon-prpl.so' as vendor module in MODULES_PATH.
+ * - set XPON.ModuleName in DM to the same name.
+ *
+ * Set XPON.ModuleError to true if the function encounters one of the following
+ * errors:
+ * - It fails to find a vendor module.
+ * - It finds more than one vendor module. An image must only install 1 vendor
+ *   module.
+ * - It fails to load the module.
  *
  * @return true on success, else false
  */
 static bool load_vendor_module(void) {
 
     bool rv = false;
-    const char* module = dm_get_vendor_module(); /* shared_object_name */
-
-    SAH_TRACEZ_INFO(ME, "module='%s'", module);
 
     amxc_string_t mod_path;
-
     amxc_string_init(&mod_path, 0);
-    amxc_string_setf(&mod_path, "/usr/lib/amx/tr181-xpon/modules/%s.so", module);
 
-    const char* path_to_so = amxc_string_get(&mod_path, /*offset=*/ 0);
+    if(!find_vendor_module()) {
+        goto exit;
+    }
+    const char* const module = amxc_string_get(&s_module_name, 0);
+    amxc_string_setf(&mod_path, "%s%s.so", MODULES_PATH, module);
+
+    const char* const path_to_so = amxc_string_get(&mod_path, /*offset=*/ 0);
 
     if(access(path_to_so, F_OK) != 0) {
         SAH_TRACEZ_ERROR(ME, "%s does not exist", path_to_so);
         goto exit;
     }
 
-    if(amxm_so_open(&s_so, module, path_to_so)) {
+    if(amxm_so_open(&s_module_so, module, path_to_so)) {
         const char* error = dlerror();
         SAH_TRACEZ_ERROR(ME, "Failed to load %s module", module);
         SAH_TRACEZ_ERROR(ME, "dlerror(): '%s'", error ? error : "No error");
         goto exit;
     }
 
-    s_vendor_module_loaded = true;
     rv = true;
 
 exit:
+    if(!rv) {
+        dm_set_module_error();
+    }
     amxc_string_clean(&mod_path);
     return rv;
 }
@@ -174,15 +248,24 @@ exit:
  *
  * The plugin must call this function once at startup.
  *
+ * @param[in,out] module_error: the function sets it to true if it encounters
+ *                              an error regarding (the loading of) the vendor
+ *                              module
+ *
  * @return true on success, else false
  */
-bool mod_module_mgmt_init(void) {
+bool mod_module_mgmt_init(bool* module_error) {
+
+    amxc_string_init(&s_module_name, 0);
 
     if(!register_pon_stat_module()) {
         return false;
     }
 
     if(!load_vendor_module()) {
+        if(module_error) {
+            *module_error = true;
+        }
         return false;
     }
     return true;
@@ -196,7 +279,7 @@ bool mod_module_mgmt_init(void) {
  */
 const char* mod_get_vendor_module_loaded(void) {
 
-    return s_vendor_module_loaded ? dm_get_vendor_module() : NULL;
+    return s_module_so ? amxc_string_get(&s_module_name, 0) : NULL;
 }
 
 /**
@@ -210,14 +293,14 @@ const char* mod_get_vendor_module_loaded(void) {
  */
 void mod_module_mgmt_cleanup(void) {
 
-    if(s_so) {
-        if(amxm_so_close(&s_so)) {
+    if(s_module_so) {
+        if(amxm_so_close(&s_module_so)) {
             SAH_TRACEZ_ERROR(ME, "Failed to close module");
         }
     }
-    s_vendor_module_loaded = false;
 
     if(s_pon_stat_module) {
         amxm_module_deregister(&s_pon_stat_module);
     }
+    amxc_string_clean(&s_module_name);
 }

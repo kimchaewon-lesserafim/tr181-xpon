@@ -72,7 +72,8 @@
 #include <stdbool.h>
 #include <amxc/amxc_variant.h>
 
-const char* dm_get_vendor_module(void);
+void dm_set_vendor_module(const char* name);
+void dm_set_module_error(void);
 
 int dm_add_instance(const amxc_var_t* const args);
 int dm_remove_instance(const amxc_var_t* const args);

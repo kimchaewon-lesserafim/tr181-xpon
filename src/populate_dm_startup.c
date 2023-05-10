@@ -85,7 +85,7 @@ static amxp_timer_t* s_timer_query_onus = NULL;
 static uint32_t s_cntr_query_onus = 0;
 
 /* List of tasks of type task_type_t. */
-static amxc_llist_t s_tasks;
+static amxc_llist_t s_tasks = { 0 };
 /* Timer to handle tasks in 's_tasks' */
 static amxp_timer_t* s_timer_handle_tasks = NULL;
 

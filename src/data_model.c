@@ -161,22 +161,36 @@ static amxd_object_t* dm_get_xpon_object(void) {
 }
 
 /**
- * Return value of 'XPON.Module".
+ * Set XPON.ModuleName to @a name.
+ *
+ * @param[in] name: name of the vendor module, e.g. "mod-xpon-prpl".
+ *
+ * The component should call this function once at startup, after determining
+ * which vendor module it should load.
  */
-const char* dm_get_vendor_module(void) {
+void dm_set_vendor_module(const char* name) {
 
     amxd_object_t* xpon = dm_get_xpon_object();
-    if(!xpon) {
-        return NULL;
+    when_null(xpon, exit);
+    if(amxd_object_set_value(cstring_t, xpon, "ModuleName", name)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to update XPON.ModuleName");
     }
-    const amxc_var_t* const module =
-        amxd_object_get_param_value(xpon, "Module");
-    if(!module) {
-        SAH_TRACEZ_ERROR(ME, "Failed to query XPON.Module");
-        return NULL;
-    }
+exit:
+    return;
+}
 
-    return amxc_var_constcast(cstring_t, module);
+/**
+ * Set XPON.ModuleError to true.
+ */
+void dm_set_module_error(void) {
+
+    amxd_object_t* xpon = dm_get_xpon_object();
+    when_null(xpon, exit);
+    if(amxd_object_set_value(bool, xpon, "ModuleError", true)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to set XPON.ModuleError to true");
+    }
+exit:
+    return;
 }
 
 static bool get_ref_to_params(const amxc_var_t* const args,

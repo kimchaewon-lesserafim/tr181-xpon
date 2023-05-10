@@ -70,15 +70,29 @@
     object XPON {
 
         /**
-            The vendor specific module to be loaded at startup.
+            The vendor specific module found (and loaded) at startup.
 
             The module implements the adaptation layer between the generic part
             of the XPON manager and the vendor/hardco specific part. The latter
             part implements the PON HAL, aka the PON lower-level API.
         */
-        %read-only string Module {
-            default "mod-xpon-prpl";
+        %read-only string ModuleName {
+            default "";
             on action validate call check_maximum_length 64;
+        }
+
+        /**
+            True if the XPON manager encountered a vendor module related error.
+
+            The XPON manager sets this parameter to true if it encounters one of
+            the following errors:
+            - It fails to find a vendor module.
+            - It finds more than one vendor module. An image must only install 1
+              vendor module.
+            - It fails to load the module.
+        */
+        %read-only bool ModuleError {
+            default false;
         }
 
         /**

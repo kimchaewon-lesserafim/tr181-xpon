@@ -89,11 +89,22 @@ amxo_parser_t* PRIVATE xpon_mngr_get_parser(void) {
     return s_app.parser;
 }
 
+static void do_cleanup(void) {
+    pplt_dm_cleanup();
+    rth_cleanup();
+    mod_module_mgmt_cleanup();
+    persistency_cleanup();
+}
+
 int _xpon_mngr_main(int reason,
                     amxd_dm_t* dm,
                     amxo_parser_t* parser) {
 
     SAH_TRACEZ_INFO(ME, "reason=%d", reason);
+
+    bool success = false;
+    int rc = 1; /* error */
+    bool module_error = false;
 
     switch(reason) {
     case 0:     // START
@@ -105,23 +116,35 @@ int _xpon_mngr_main(int reason,
         }
         persistency_init();
         rth_init();
-        if(!mod_module_mgmt_init()) {
-            return -1;
+        if(!mod_module_mgmt_init(&module_error)) {
+            if(module_error) {
+                /**
+                 * The function mod_module_mgmt_init() should have set
+                 * XPON.ModuleError to true. Keep running to show this to the
+                 * user.
+                 */
+                rc = 0;
+            }
+            break;
         }
         pon_ctrl_init();
         if(!pplt_dm_init()) {
-            return -1;
+            break;
         }
+        success = true;
+        rc = 0;
         break;
     case 1:     // STOP
-        pplt_dm_cleanup();
-        rth_cleanup();
-        mod_module_mgmt_cleanup();
-        persistency_cleanup();
+        do_cleanup();
         s_app.dm = NULL;
         s_app.parser = NULL;
+        success = true;
+        rc = 0;
         break;
     }
+    if(!success) {
+        do_cleanup();
+    }
 
-    return 0;
+    return rc;
 }
