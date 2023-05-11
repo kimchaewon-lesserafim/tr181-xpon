@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.2 - 2023-05-11(12:46:32 +0000)
+
+### Other
+
+- tr181-xpon: improve loading of vendor module
+
 ## Release v1.1.1 - 2023-05-08(08:54:39 +0000)
 
 ### Other
