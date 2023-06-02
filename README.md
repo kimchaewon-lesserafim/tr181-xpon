@@ -10,6 +10,20 @@
 
 Follow instructions on [Ambiorix getting started](https://gitlab.com/prpl-foundation/components/ambiorix/tutorials/getting-started) to create a container, and build and install the Ambiorix framework.
 
+Also compile and install mod\_sahtrace. Clone the repo somewhere in the folder shared between the host and the container:
+
+```
+git clone git@gitlab.com:prpl-foundation/components/core/modules/mod_sahtrace.git
+```
+
+Compile and install it in a non-root container shell:
+
+```
+cd mod_sahtrace
+make
+sudo -E make install
+```
+
 Check out [tr181-xpon](https://gitlab.com/prpl-foundation/components/core/plugins/tr181-xpon) and an XPON vendor module somewhere in the workspace shared between the container and the host. Choose a vendor module which can be tested in a container.
 
 Because the container does not install netmodel, remove following lines from `odl/tr181-xpon.odl`:
