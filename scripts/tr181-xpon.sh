@@ -4,6 +4,7 @@ name="tr181-xpon"
 
 case $1 in
     start|boot)
+        source /etc/environment
         ${name} -D
         ;;
     stop|shutdown)
