@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.4 - 2023-07-04(09:36:17 +0000)
+
+### New
+
+- [PON] Support PON SN
+
 ## Release v1.1.3 - 2023-06-02(09:55:01 +0000)
 
 ### Other
