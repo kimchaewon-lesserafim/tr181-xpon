@@ -117,6 +117,18 @@
             bool Enable = false;
 
             /**
+                PON mode.
+
+                Sets the PON mode that the plugin needs to use for connecting
+                to the OLT.
+            */
+            %protected string PONMode {
+                default "G-PON";
+                on action validate call check_enum
+                    ["G-PON", "XGS-PON" ];
+            }
+
+            /**
                 The textual name of the ONU as assigned by the CPE.
             */
             %unique %key string Name {

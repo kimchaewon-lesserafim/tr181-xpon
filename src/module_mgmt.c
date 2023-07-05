@@ -73,13 +73,16 @@
 
 #include "data_model.h"    /* dm_get_vendor_module() */
 #include "pon_stat.h"      /* dm_instance_added() */
+#include "pon_cfg.h"       /* pon_cfg_get_param_value() */
 #include "xpon_trace.h"
 
 #define MOD_PON_STAT "pon_stat"
+#define MOD_PON_CFG "pon_cfg"
 
 static const char* const MODULES_PATH = "/usr/lib/amx/tr181-xpon/modules/";
 
 static amxm_module_t* s_pon_stat_module = NULL;
+static amxm_module_t* s_pon_cfg_module = NULL;
 static amxc_string_t s_module_name;              /* name of vendor module */
 static amxm_shared_object_t* s_module_so = NULL; /* vendor module loaded */
 
@@ -97,6 +100,12 @@ static const pon_stat_function_t PON_STAT_FUNCTIONS[] = {
     { .name = "omci_reset_mib", .impl = omci_reset_mib      },
     { .name = "watch_file_descriptor_start", .impl = watch_file_descriptor_start },
     { .name = "watch_file_descriptor_stop", .impl = watch_file_descriptor_stop },
+    { .name = NULL, .impl = NULL } /* sentinel */
+};
+
+static const pon_stat_function_t PON_CFG_FUNCTIONS[] = {
+
+    { .name = "pon_cfg_get_param_value", .impl = pon_cfg_get_param_value },
     { .name = NULL, .impl = NULL } /* sentinel */
 };
 
@@ -120,6 +129,34 @@ static bool register_pon_stat_module(void) {
                                     PON_STAT_FUNCTIONS[i].impl)) {
             SAH_TRACEZ_ERROR(ME, "Failed to register self.%s.%s()", MOD_PON_STAT,
                              PON_STAT_FUNCTIONS[i].name);
+        }
+    }
+    rv = true;
+
+exit:
+    return rv;
+}
+
+static bool register_pon_cfg_module(void) {
+
+    bool rv = false;
+    amxm_shared_object_t* so = amxm_get_so("self");
+    if(!so) {
+        SAH_TRACEZ_ERROR(ME, "Failed to get amxm_shared_object_t for self");
+        goto exit;
+    }
+
+    if(amxm_module_register(&s_pon_cfg_module, so, MOD_PON_CFG)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to register %s module namespace", MOD_PON_CFG);
+        goto exit;
+    }
+
+    int i;
+    for(i = 0; PON_CFG_FUNCTIONS[i].name != NULL; ++i) {
+        if(amxm_module_add_function(s_pon_cfg_module, PON_CFG_FUNCTIONS[i].name,
+                                    PON_CFG_FUNCTIONS[i].impl)) {
+            SAH_TRACEZ_ERROR(ME, "Failed to register self.%s.%s()", MOD_PON_CFG,
+                             PON_CFG_FUNCTIONS[i].name);
         }
     }
     rv = true;
@@ -259,6 +296,10 @@ bool mod_module_mgmt_init(bool* module_error) {
     amxc_string_init(&s_module_name, 0);
 
     if(!register_pon_stat_module()) {
+        return false;
+    }
+
+    if(!register_pon_cfg_module()) {
         return false;
     }
 

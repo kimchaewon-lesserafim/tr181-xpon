@@ -86,4 +86,6 @@ uint32_t dm_get_nr_of_onu_instances(void);
 uint32_t dm_get_nr_of_ethernet_uni_instances(const char* const onu_path);
 uint32_t dm_get_nr_of_ani_instances(const char* const onu_path);
 
+bool dm_get_param(const char* path, const char* name, amxc_var_t* resp);
+
 #endif

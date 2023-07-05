@@ -1092,3 +1092,24 @@ uint32_t dm_get_nr_of_ani_instances(const char* const onu_path) {
     return get_nr_of_instances(path);
 }
 
+bool dm_get_param(const char* path, const char* name, amxc_var_t* resp) {
+    SAH_TRACEZ_DEBUG(ME, "get value of dm parameter path=%s.%s", path, name);
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    when_null(dm, exit);
+
+    amxd_object_t* const param_object = amxd_dm_findf(dm, "%s", path);
+    if(!param_object) {
+        SAH_TRACEZ_WARNING(ME, "%s does not exist!", path);
+        goto exit;
+    }
+
+    if(amxd_status_ok != amxd_object_get_param(param_object, name, resp)) {
+        SAH_TRACEZ_WARNING(ME, "Failed to get param from object: %s.%s", path, name);
+        goto exit;
+    }
+
+    return true;
+exit:
+    return false;
+}
