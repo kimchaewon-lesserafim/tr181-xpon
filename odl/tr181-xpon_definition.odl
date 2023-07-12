@@ -127,6 +127,23 @@
                 on action validate call check_enum
                     ["G-PON", "XGS-PON" ];
             }
+            /**
+                Select IF to the non-OMCI management domain.
+
+                If true, use a PPTP Ethernet UNI as IF to the non-OMCI
+                management domain, else use a VEIP.
+
+                See BBF TR-280, R-68:
+                "Multi-managed ONU MUST implement either a Virtual Ethernet
+                Interface Point (VEIP) interface or a Physical Path Termination
+                Point (PPTP) UNI interface as the interface to the non OMCI
+                management domain."
+
+                Default the ONU must select a VEIP.
+            */
+            %protected bool UsePPTPEthernetUNIasIFtoNonOmciDomain {
+                default false;
+            }
 
             /**
                 The textual name of the ONU as assigned by the CPE.
