@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.5 - 2023-07-12(10:16:56 +0000)
+
+### New
+
+- [PON] Support BCM WAN mode configuration
+
 ## Release v1.1.4 - 2023-07-04(09:36:17 +0000)
 
 ### New
