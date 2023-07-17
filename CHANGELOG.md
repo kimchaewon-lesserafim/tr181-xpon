@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.0 - 2023-07-17(10:09:54 +0000)
+
+### New
+
+- [PON] Support selection VEIP vs PPTP Ethernet UNI
+
 ## Release v1.1.5 - 2023-07-12(10:16:56 +0000)
 
 ### New
