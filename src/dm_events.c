@@ -66,15 +66,21 @@
  * Handles functions called by the Ambiorix framework upon certain events
  * triggered by changes to the XPON DM.
  *
- * The file odl/tr181-xpon_definition.odl specifies the Ambiorix framework
- * should call the function onu_enable_changed() or ani_enable_changed() if the
- * Enable parameter of an XPON.ONU or XPON.ONU.x.ANI instance is changed
+ * The file odl/tr181-xpon_definition.odl specifies which functions the Ambiorix
+ * framework should call upon certain events. E.g., the file specifies that
+ * Ambiorix should call the function
+ * - onu_enable_changed() or
+ * - ani_enable_changed()
+ * if the Enable parameter of an XPON.ONU or XPON.ONU.x.ANI instance is changed
  * respectively.
  */
 
+/* System headers */
 #include <amxc/amxc.h>        /* amxc_var_t */
 #include <amxc/amxc_macros.h> /* UNUSED */
 
+/* Own headers */
+#include "object_intf_priv.h" /* oipriv_attach_private_data() */
 #include "persistency.h"      /* persistency_enable() */
 #include "pon_ctrl.h"         /* pon_ctrl_set_enable() */
 #include "restore_to_hal.h"   /* rth_disable() */
@@ -152,5 +158,34 @@ void _ani_enable_changed(UNUSED const char* const event_name,
                          UNUSED void* const priv) {
 
     onu_or_ani_enable_changed(event_data);
+}
+
+/**
+ * The component added an instance of an interface object.
+ *
+ * @param[in] event_data  has path and index of instance added
+ *
+ * The function attaches private data to the instance to support the LastChange
+ * parameter.
+ */
+void _interface_object_added(UNUSED const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             UNUSED void* const priv) {
+    oipriv_attach_private_data(event_data);
+}
+
+/**
+ * The Status parameter of an interface object changed value.
+ *
+ * @param[in] event_data has path of object whose Status parameter changed value
+ *
+ * The function updates the 'last_change' timestamp in the private data attached
+ * to the object.
+ */
+void _status_changed(UNUSED const char* const event_name,
+                     const amxc_var_t* const event_data,
+                     UNUSED void* const priv) {
+
+    oipriv_update_last_change(event_data);
 }
 

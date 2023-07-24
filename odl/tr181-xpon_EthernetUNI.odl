@@ -82,6 +82,7 @@
         or with a given value for Name.
     */
     select XPON.ONU.EthernetUNI {
+        on action destroy call interface_object_destroyed;
 
         /**
             Indicates whether this interface is enabled (true) or not (false).
@@ -157,7 +158,9 @@
             The accumulated time in seconds since the interface entered its
             current operational state.
         */
-        %read-only uint32 LastChange;
+        %read-only uint32 LastChange {
+            on action read call lastchange_on_read;
+        }
 
         /**
             Comma-separated list (maximum number of characters 1024) of strings.

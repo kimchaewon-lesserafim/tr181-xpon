@@ -60,14 +60,17 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "dm_actions.h"
 
+/* System headers */
 #include <stdbool.h>
 #ifdef _DEBUG_
 #include <stdio.h>
 #endif
 #include <stdlib.h> /* free() */
 
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 
@@ -75,7 +78,10 @@
 #include <amxd/amxd_action.h> /* amxd_action_param_read() */
 #include <amxd/amxd_object.h>
 
-#include "pon_ctrl.h"
+/* Own headers */
+#include "object_intf_priv.h" /* object_intf_priv_t */
+#include "pon_ctrl.h"         /* pon_ctrl_get_param_values() */
+#include "utils_time.h"       /* time_get_system_uptime() */
 #include "xpon_trace.h"
 
 /**
@@ -215,6 +221,103 @@ exit_cleanup:
     amxc_var_clean(&ret);
 
 exit:
+    return rv;
+}
+
+/**
+ * Called if a LastChange parameter is read.
+ *
+ * @param[in] object: object whose LastChange parameter is read
+ * @param[in] action: this must be 'action_param_read'
+ * @param[in,out] retval: the function returns the value for the LastChange
+ *                        parameter via this 'retval' parameter
+ *
+ * @return amxd_status_ok (=0) upon success, another value in case of an error
+ */
+amxd_status_t _lastchange_on_read(amxd_object_t* const object,
+                                  UNUSED amxd_param_t* const param,
+                                  amxd_action_t reason,
+                                  UNUSED const amxc_var_t* const args,
+                                  amxc_var_t* const retval,
+                                  UNUSED void* priv_unused) {
+    amxd_status_t rv = amxd_status_unknown_error;
+    object_intf_priv_t* priv = NULL;
+    uint32_t since_change = 0;
+    uint32_t uptime = 0;
+    char* path = NULL;
+
+    if(reason != action_param_read) {
+        SAH_TRACEZ_WARNING(ME, "wrong reason, expected action_param_read(%d) got %d",
+                           action_param_read, reason);
+        rv = amxd_status_invalid_action;
+        goto exit;
+    }
+
+    when_null_trace(object, skip, ERROR, "object can not be NULL");
+    path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+    /**
+     * This function is called when the object with the LastChange parameter is
+     * is being created. Then 'object->priv' is still NULL. Therefore do not log
+     * an error if 'object->priv' is NULL.
+     */
+    when_null_trace(object->priv, skip, DEBUG, "object %s has no private data", path);
+    priv = (object_intf_priv_t*) object->priv;
+    uptime = time_get_system_uptime();
+    when_true_trace(uptime < priv->last_change, skip, ERROR,
+                    "uptime is smaller than LastChange");
+    since_change = uptime - priv->last_change;
+    rv = amxd_status_ok;
+
+skip:
+    when_failed_trace(amxc_var_set_uint32_t(retval, since_change),
+                      exit, ERROR, "Failed to set parameter LastChange");
+exit:
+    if(path) {
+        free(path);
+    }
+    return rv;
+}
+
+/**
+ * Called if an instance of an object interface is destroyed.
+ *
+ * @param[in] object: the object/instance being destroyed
+ * @param[in] reason: this must be 'action_object_destroy'
+ *
+ * The function deletes the private data attached to the instance.
+ *
+ * @return amxd_status_ok (=0) upon success, another value in case of an error
+ */
+amxd_status_t _interface_object_destroyed(amxd_object_t* object,
+                                          UNUSED amxd_param_t* param,
+                                          amxd_action_t reason,
+                                          UNUSED const amxc_var_t* const args,
+                                          UNUSED amxc_var_t* const retval,
+                                          UNUSED void* priv_unused) {
+    amxd_status_t rv = amxd_status_unknown_error;
+    object_intf_priv_t* priv = NULL;
+    char* path = NULL;
+
+    if(reason != action_object_destroy) {
+        SAH_TRACEZ_WARNING(ME, "Wrong reason, expected action_object_destroy(%d) got %d",
+                           action_object_destroy, reason);
+        rv = amxd_status_invalid_action;
+        goto exit;
+    }
+
+    when_null_trace(object, exit, ERROR, "object is NULL");
+    priv = (object_intf_priv_t*) object->priv;
+    path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+    when_null_trace(priv, exit, WARNING, "object %s has no private data", path);
+    SAH_TRACEZ_DEBUG(ME, "Delete private data of %s", path);
+    oipriv_delete_private_data(priv);
+    object->priv = NULL;
+    rv = amxd_status_ok;
+
+exit:
+    if(path) {
+        free(path);
+    }
     return rv;
 }
 
