@@ -88,6 +88,8 @@ static uint32_t s_cntr_query_onus = 0;
 static amxc_llist_t s_tasks = { 0 };
 /* Timer to handle tasks in 's_tasks' */
 static amxp_timer_t* s_timer_handle_tasks = NULL;
+/* list of ONU's to indicate they are initialised */
+static bool s_onu_initialised[MAX_NR_OF_ONUS] = { 0 };
 
 
 /**
@@ -373,7 +375,7 @@ static void query_content(const task_t* task) {
             SAH_TRACEZ_ERROR(ME, "Failed to add 'index' to 'ret'");
             goto exit;
         }
-        if(dm_add_instance(&ret)) {
+        if(dm_add_or_change_instance_impl(&ret)) {
             SAH_TRACEZ_ERROR(ME, "Failed to create %s.%d", path, task->index);
             goto exit;
         }
@@ -392,6 +394,10 @@ static void query_content(const task_t* task) {
 
     query_children(path, task->index, id, false);
     query_children(path, task->index, id, true);
+
+    /* Indicate ONU is initialised */
+    SAH_TRACEZ_INFO(ME, "ONU initialised index=%d", task->index);
+    s_onu_initialised[task->index] = 1;
 
 exit:
     amxc_var_clean(&ret);
@@ -470,9 +476,24 @@ static void query_indexes(const task_t* task) {
         }
         const uint32_t index = atoi(index_cstr);
 
-        if(dm_does_instance_exist(path, index)) {
-            SAH_TRACEZ_DEBUG(ME, "%s.%d already exists", path, index);
-            continue;
+        /* check instance exist AND is initialized (only for ONU) */
+        SAH_TRACEZ_DEBUG(ME, "check instance already exists path=%s, index=%d", path, index);
+        if(strcmp(path, "XPON.ONU") == 0) {
+            if(index > MAX_NR_OF_ONUS) {
+                SAH_TRACEZ_ERROR(ME, "Invalid index: %d: not in [1, %d]", index, MAX_NR_OF_ONUS);
+                continue;
+            }
+
+            if(dm_does_instance_exist(path, index) && s_onu_initialised[index - 1]) {
+                SAH_TRACEZ_DEBUG(ME, "%s.%d already exists", path, index);
+                continue;
+            }
+        } else {
+            if(dm_does_instance_exist(path, index)) {
+                SAH_TRACEZ_DEBUG(ME, "%s.%d already exists", path, index);
+                continue;
+            }
+
         }
 
         SAH_TRACEZ_DEBUG(ME, "Schedule query content of %s.%d", path, index);
@@ -544,7 +565,12 @@ static void query_onu_instances(amxp_timer_t* timer, UNUSED void* priv) {
 
     SAH_TRACEZ_DEBUG(ME, "s_cntr_query_onus=%d", s_cntr_query_onus);
 
-    const uint32_t n_onu_instances = dm_get_nr_of_onu_instances();
+    /* Check if all the onu instances are initialised */
+    uint32_t n_onu_instances = dm_get_nr_of_onu_instances();
+    /* Substract the instances that are not initialised */
+    for(uint32_t i = 0; i < n_onu_instances; i++) {
+        n_onu_instances -= (!s_onu_initialised[i]) ? 1 : 0;
+    }
     if(MAX_NR_OF_ONUS == n_onu_instances) {
         SAH_TRACEZ_INFO(ME, "All %d ONUs found", MAX_NR_OF_ONUS);
         amxp_timer_stop(timer);
