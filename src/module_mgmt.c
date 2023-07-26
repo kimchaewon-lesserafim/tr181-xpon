@@ -279,8 +279,8 @@ exit:
  * Initialize the module_mgmt part of this plugin.
  *
  * The function:
- * - registers the 'pon_stat' namespace. The namespace has functions which can
- *   be called by the vendor module.
+ * - registers the namespaces 'pon_stat' and 'pon_cfg'. The namespaces have
+ *   functions which can be called by the vendor module.
  * - loads the vendor module.
  *
  * The plugin must call this function once at startup.
@@ -328,7 +328,7 @@ const char* mod_get_vendor_module_loaded(void) {
  *
  * The function does the reverse of mod_module_mgmt_init():
  * - unload the vendor module
- * - unregisters the 'pon_stat' namespace.
+ * - unregisters the namespaces 'pon_stat' and 'pon_cfg'
  *
  * The plugin must call this function once when stopping.
  */
@@ -342,6 +342,9 @@ void mod_module_mgmt_cleanup(void) {
 
     if(s_pon_stat_module) {
         amxm_module_deregister(&s_pon_stat_module);
+    }
+    if(s_pon_cfg_module) {
+        amxm_module_deregister(&s_pon_cfg_module);
     }
     amxc_string_clean(&s_module_name);
 }

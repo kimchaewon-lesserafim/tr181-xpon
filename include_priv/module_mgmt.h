@@ -66,10 +66,9 @@
 /**
  * @file module_mgmt.h
  *
- * Functionality to load vendor module and register 'pon_stat' namespace.
+ * Functionality to load vendor module and register namespaces.
  *
- * The 'pon_stat' namespace has functions which can be called by the vendor
- * module.
+ * The namespaces have functions which can be called by the vendor module.
  */
 
 #include <stdbool.h>
