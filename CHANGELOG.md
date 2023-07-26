@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.2 - 2023-07-26(12:34:29 +0000)
+
+### New
+
+- - [TR-181][PON] Support LastChange parameters
+
 ## Release v1.2.1 - 2023-07-25(09:02:40 +0000)
 
 ### Fixes
