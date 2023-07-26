@@ -60,16 +60,20 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "populate_dm_startup.h"
 
+/* System headers */
 #include <stdio.h>  /* snprintf() */
 #include <stdlib.h> /* free() */
 #include <string.h> /* strlen() */
 
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxp/amxp_timer.h>
 
+/* Own headers */
 #include "data_model.h"
 #include "dm_info.h"
 #include "pon_ctrl.h"

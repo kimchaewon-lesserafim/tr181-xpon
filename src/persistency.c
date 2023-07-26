@@ -91,19 +91,22 @@
 #define _GNU_SOURCE
 #endif
 
+/* Related header */
 #include "persistency.h"
 
+/* System headers */
 #include <errno.h>
 #include <stdio.h>            /* fopen() */
 #include <stdlib.h>           /* free() */
 #include <string.h>
 #include <sys/stat.h>         /* mkdir() */
 #include <sys/types.h>        /* mkdir() */
-
 #include <unistd.h>           /* access() */
 
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h> /* when_null() */
 
+/* Own headers */
 #include "dm_xpon_mngr.h"
 #include "xpon_trace.h"
 

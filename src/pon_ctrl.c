@@ -60,12 +60,15 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "pon_ctrl.h"
 
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 
+/* Own headers */
 #include "module_mgmt.h" /* mod_get_vendor_module_loaded() */
 #include "xpon_trace.h"
 

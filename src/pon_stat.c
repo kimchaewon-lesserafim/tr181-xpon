@@ -60,10 +60,13 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "pon_stat.h"
 
+/* System headers */
 #include <amxc/amxc_macros.h> /* UNUSED */
 
+/* Other libraries' headers */
 /**
  * amxo.h includes amxo_types.h, which requires amxd/amxd_types.h. That header
  * needs amxp_signal_mngr_t.
@@ -73,6 +76,7 @@
 #include <amxd/amxd_types.h>
 #include <amxo/amxo.h>    /* amxo_connection_add() */
 
+/* Own headers */
 #include "data_model.h"   /* dm_add_instance() */
 #include "dm_xpon_mngr.h" /* xpon_mngr_get_parser() */
 #include "pon_ctrl.h"     /* handle_file_descriptor() */

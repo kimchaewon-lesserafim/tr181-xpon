@@ -60,12 +60,15 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "data_model.h"
 
+/* System headers */
 #include <stdio.h>  /* snprintf() */
 #include <stdlib.h> /* free() */
 #include <string.h> /* strncmp() */
 
+/* Other libraries' headers */
 #include <amxc/amxc.h>
 
 /**
@@ -77,6 +80,7 @@
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
 
+/* Own headers */
 #include "dm_actions.h"     /* dm_actions_set_ignore_param_reads() */
 #include "dm_info.h"
 #include "dm_xpon_mngr.h"   /* xpon_mngr_get_dm() */

@@ -60,15 +60,19 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "restore_to_hal.h"
 
+/* System headers */
 #include <stdlib.h> /* free() */
 #include <string.h> /* strcmp() */
 
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxp/amxp_timer.h>
 
+/* Own headers */
 #include "data_model.h"         /* dm_get_nr_of_ethernet_uni_instances() */
 #include "dm_info.h"            /* dm_get_object_id() */
 #include "pon_ctrl.h"           /* pon_ctrl_set_enable() */

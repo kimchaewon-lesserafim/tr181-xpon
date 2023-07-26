@@ -70,8 +70,10 @@
  * registered by the vendor module.
  */
 
+/* System headers */
 #include <stdbool.h>
 
+/* Other libraries' headers */
 #include <amxc/amxc_variant.h>
 
 void pon_ctrl_init(void);

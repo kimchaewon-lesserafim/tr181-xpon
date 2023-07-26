@@ -60,17 +60,21 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "module_mgmt.h"
 
+/* System headers */
 #include <dlfcn.h>  /* dlerror() */
 #include <stdlib.h> /* free() */
 #include <unistd.h> /* access() */
 
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 #include <amxp/amxp_dir.h> /* amxp_dir_scan() */
 
+/* Own headers */
 #include "data_model.h"    /* dm_get_vendor_module() */
 #include "pon_stat.h"      /* dm_instance_added() */
 #include "pon_cfg.h"       /* pon_cfg_get_param_value() */

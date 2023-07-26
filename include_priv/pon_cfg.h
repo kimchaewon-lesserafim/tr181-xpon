@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -61,6 +61,13 @@
 ****************************************************************************/
 #ifndef __pon_cfg_h__
 #define __pon_cfg_h__
+
+/**
+ * @file pon_cfg.h
+ *
+ * Functions this plugin adds to 'pon_cfg' namespace. The module vendor can call
+ * these functions.
+ */
 
 #include <amxc/amxc_variant.h>
 

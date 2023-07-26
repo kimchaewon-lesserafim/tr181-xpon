@@ -60,13 +60,17 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "dm_info.h"
 
+/* System headers */
 #include <string.h> /* strncmp() */
 
+/* Other libraries' headers */
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 
+/* Own headers */
 #include "xpon_trace.h"
 
 #ifndef ARRAY_SIZE
