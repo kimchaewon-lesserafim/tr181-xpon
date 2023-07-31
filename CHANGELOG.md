@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.0 - 2023-07-31(14:47:05 +0000)
+
+### New
+
+- [tr181-xpon] Add support for defaults.d directory
+
 ## Release v1.2.2 - 2023-07-26(12:34:29 +0000)
 
 ### New
