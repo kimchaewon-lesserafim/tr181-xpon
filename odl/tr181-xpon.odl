@@ -8,7 +8,7 @@
     import-dbg = true;
 
     definition_file = "${name}_definition.odl";
-    defaults_file = "${name}_defaults.odl";
+    defaults_dir = "defaults.d/";
 
     sahtrace = {
         type = "syslog",
@@ -35,7 +35,7 @@ import "mod-netmodel.so" as "${mod_name}";
 
 #include "mod_sahtrace.odl";
 include "${definition_file}";
-include "${defaults_file}";
+include "${defaults_dir}";
 
 %define {
     entry-point mod_nm.mod_netmodel_main;
