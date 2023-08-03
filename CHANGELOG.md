@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.1 - 2023-08-03(13:38:17 +0000)
+
+### Fixes
+
+- [PON] make ModuleName and ModuleError protected
+
 ## Release v1.3.0 - 2023-07-31(14:47:05 +0000)
 
 ### New
