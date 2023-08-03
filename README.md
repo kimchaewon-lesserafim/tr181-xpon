@@ -10,7 +10,7 @@
 
 Follow instructions on [Ambiorix getting started](https://gitlab.com/prpl-foundation/components/ambiorix/tutorials/getting-started) to create a container, and build and install the Ambiorix framework.
 
-Also compile and install mod\_sahtrace. Clone the repo somewhere in the folder shared between the host and the container:
+Also compile and install `mod_sahtrace`. Clone the repo somewhere in the folder shared between the host and the container:
 
 ```
 git clone git@gitlab.com:prpl-foundation/components/core/modules/mod_sahtrace.git
@@ -57,7 +57,6 @@ In a shell with root permissions, run following commands:
 ```
 rm -f /var/log/messages; syslog-ng
 ubusd  &
-pcb_sysbus
 tail -f /var/log/messages
 ```
 
@@ -67,10 +66,24 @@ In another shell with root permissions, start `tr181-xpon`:
 tr181-xpon
 ```
 
-The `tr181-xpon` process should start and load the single vendor module. You can query the XPON DM in another shell, e.g. with `pcb_cli`:
+The `tr181-xpon` process should start and load the single vendor module. You can query the XPON DM in another shell, e.g. with `ubus-cli`:
 
 ```
-pcb_cli "XPON?"
+ubus-cli "XPON.?"
+```
+
+If you also want to see the protected paramaters, run:
+
+```
+ubus-cli "protected;XPON.?"
+```
+
+Or start `ubus-cli` and run the following commands in the cli:
+
+```
+$ ubus-cli
+> protected
+> XPON.?
 ```
 
 The DM should show the vendor module `tr181-xpon` loaded, and whether there was an error or not, e.g.:
@@ -80,9 +93,35 @@ XPON.ModuleName=mod-xpon-prpl
 XPON.ModuleError=0
 ```
 
+To query the trace levels, run following command in `ubus-cli`:
+
+```
+XPON.list_trace_zones()
+```
+
+This should give output which looks as follows:
+
+```
+ >  XPON.list_trace_zones()
+XPON.list_trace_zones() returned
+[
+    {
+        module = 200,
+        xpon = 200
+    }
+]
+```
+
+To change the trace zone levels:
+
+```
+XPON.set_trace_zone(zone=xpon,level=500)
+XPON.set_trace_zone(zone=module,level=500)
+```
+
 It depends on the vendor module which next steps you can test. If the vendor module created one instance of `XPON.ONU`, e.g. `XPON.ONU.1`, it normally should be possible to enable the ONU:
 
 ```
-pcb_cli "XPON.ONU.1.Enable=1"
+XPON.ONU.1.Enable=1
 ```
 
