@@ -15,7 +15,12 @@ case $1 in
         fi
         ;;
     debuginfo|d)
-        ubus-cli "XPON.?"
+        # ba-cli does not yet handle protected
+        if [ -e /var/run/ubus/ubus.sock ] || [ -e /var/run/ubus.sock ]; then
+            ubus-cli "protected; XPON.?"
+        else
+            ba-cli "XPON.?"
+        fi
         ;;
     restart)
         $0 stop

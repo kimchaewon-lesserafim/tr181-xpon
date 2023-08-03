@@ -76,7 +76,7 @@
             of the XPON manager and the vendor/hardco specific part. The latter
             part implements the PON HAL, aka the PON lower-level API.
         */
-        %read-only string ModuleName {
+        %protected %read-only string ModuleName {
             default "";
             on action validate call check_maximum_length 64;
         }
@@ -91,7 +91,7 @@
               vendor module.
             - It fails to load the module.
         */
-        %read-only bool ModuleError {
+        %protected %read-only bool ModuleError {
             default false;
         }
 
