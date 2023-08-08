@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.2 - 2023-08-08(10:38:09 +0000)
+
+### Fixes
+
+- - tr181-xpon: improve enabling an ONU at startup
+- - tr181-xpon: persistency broken
+
+### Changes
+
+- - tr181-xpon: set import-dbg to false
+
 ## Release v1.3.1 - 2023-08-03(13:38:17 +0000)
 
 ### Fixes
