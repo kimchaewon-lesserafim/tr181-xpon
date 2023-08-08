@@ -84,6 +84,7 @@
 #include "dm_actions.h"     /* dm_actions_set_ignore_param_reads() */
 #include "dm_info.h"
 #include "dm_xpon_mngr.h"   /* xpon_mngr_get_dm() */
+#include "onu_priv.h"       /* onu_priv_attach_private_data() */
 #include "persistency.h"
 #include "restore_to_hal.h" /* rth_schedule_enable() */
 #include "xpon_trace.h"
@@ -527,9 +528,56 @@ exit:
 }
 
 /**
+ * Create and attach private data to the ONU instance.
+ *
+ * @param[in] path: path of the XPON.ONU template. This must be "XPON.ONU".
+ * @param[in] index: index of the ONU instance
+ */
+static void add_private_data_to_onu(const char* const path, uint32_t index) {
+
+    SAH_TRACEZ_DEBUG(ME, "%s.%d", path, index);
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    when_null(dm, exit);
+
+    amxd_object_t* templ = amxd_dm_findf(dm, "%s", path);
+    when_null_trace(templ, exit, ERROR, "Failed to find %s", path);
+
+    amxd_object_t* const obj = amxd_object_get_instance(templ, NULL, index);
+    when_null_trace(obj, exit, ERROR, "Instance %s.%d does not exist", path, index);
+
+    onu_priv_attach_private_data(obj);
+
+exit:
+    return;
+}
+
+/**
  * Add an instance to the XPON DM.
  *
  * @param[in] info  all the info needed to create the instance
+ *
+ * If the instance to be created has a read-write Enable parameter, and if that
+ * instance is enabled according to the persistent data, create the instance
+ * with that Enable parameter set to true, and schedule a timer to let this
+ * know to the vendor module in 100 ms.
+ *
+ * If the instance to be created is an ONU instance, create and attach private
+ * data to the instance to indicate the persistency of the RW Enable parameter
+ * has been handled. The ANI also a has RW Enable parameter. The approach with
+ * the private data is only done for an ONU because the PON vendor modules
+ * create an ONU instance in 2 different ways:
+ *
+ * - via this add_instance() call: then this add_instance() call attaches the
+ *     private data to the ONU instance. If dm_change_object() is called
+ *     afterwards, it notices the private data is already present, and then it
+ *     knows this process already checked if it should enable the ONU
+ *     according to the persistent data.
+ *
+ * - via defaults.odl file: then add_instance() is not triggered, but
+ *     dm_change_object() is. dm_change_object() will see that there is no
+ *     private data attached to the ONU. Then that function will attach the
+ *     private data and check if it should enable the ONU.
  *
  * @return true on success, else false
  */
@@ -583,6 +631,10 @@ static bool add_instance(const dm_action_info_t* const info) {
                       info->path, info->index, rc);
 
     SAH_TRACEZ_DEBUG(ME, "Created %s.%d", info->path, info->index);
+
+    if(obj_info->id == obj_id_onu) {
+        add_private_data_to_onu(info->path, info->index);
+    }
 
     rv = true;
 
@@ -748,6 +800,11 @@ exit:
  *                   has a non-zero value for 'index', the function assumes the
  *                   caller wants to update the instance 'path'.'index'.
  *
+ * If the object is an ONU instance, check if the instance has private data. If
+ * it doesn't, attach private data, and call update_enable() for that instance.
+ * If the ONU instance has no private data yet, this process did not check yet
+ * the persistent data to find out if the ONU instance should be enabled.
+ *
  * @return 0 on success, else -1.
  */
 int dm_change_object(const amxc_var_t* const args) {
@@ -796,6 +853,16 @@ int dm_change_object(const amxc_var_t* const args) {
                       info.path, status);
 
     add_params_to_transaction(&transaction, info.params, info.obj_id);
+
+    if(info.obj_id == obj_id_onu) {
+        if(object->priv == NULL) {
+            SAH_TRACEZ_DEBUG(ME, "ONU.%d has no private data", info.index);
+            onu_priv_attach_private_data(object);
+            update_enable(&transaction, info.path, info.index);
+        } else {
+            SAH_TRACEZ_DEBUG(ME, "ONU.%d already has private data", info.index);
+        }
+    }
 
     status = amxd_trans_apply(&transaction, dm);
     when_failed_trace(status, exit_cleanup, ERROR, "Failed to update %s (status=%d)",

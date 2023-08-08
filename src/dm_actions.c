@@ -80,6 +80,7 @@
 
 /* Own headers */
 #include "object_intf_priv.h" /* object_intf_priv_t */
+#include "onu_priv.h"         /* onu_priv_t */
 #include "pon_ctrl.h"         /* pon_ctrl_get_param_values() */
 #include "utils_time.h"       /* time_get_system_uptime() */
 #include "xpon_trace.h"
@@ -278,6 +279,83 @@ exit:
     return rv;
 }
 
+typedef enum _private_data_type {
+    private_data_for_onu = 0,
+    private_data_for_object_interface
+} private_data_type_t;
+
+
+/**
+ * Helper function called when certain instances are deleted.
+ *
+ * @param[in] object: the object/instance being destroyed
+ * @param[in] reason: this must be 'action_object_destroy'
+ * @param[in] private_data_type: type of the private data to be destroyed
+ *
+ * The function deletes the private data attached to the instance.
+ *
+ * @return amxd_status_ok (=0) upon success, another value in case of an error
+ */
+amxd_status_t object_destroyed_common(amxd_object_t* object,
+                                      amxd_action_t reason,
+                                      private_data_type_t private_data_type) {
+
+    amxd_status_t rv = amxd_status_unknown_error;
+    char* path = NULL;
+
+    if(reason != action_object_destroy) {
+        SAH_TRACEZ_WARNING(ME, "Wrong reason, expected action_object_destroy(%d) got %d",
+                           action_object_destroy, reason);
+        rv = amxd_status_invalid_action;
+        goto exit;
+    }
+
+    when_null_trace(object, exit, ERROR, "object is NULL");
+    path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+    when_null_trace(object->priv, exit, WARNING,
+                    "object %s has no private data", path);
+    SAH_TRACEZ_DEBUG(ME, "Delete private data of %s", path);
+    switch(private_data_type) {
+    case private_data_for_onu:
+        onu_priv_delete_private_data((onu_priv_t*) object->priv);
+        break;
+    case private_data_for_object_interface:
+        oipriv_delete_private_data((object_intf_priv_t*) object->priv);
+        break;
+    default:
+        break;
+    }
+    object->priv = NULL;
+    rv = amxd_status_ok;
+
+exit:
+    if(path) {
+        free(path);
+    }
+    return rv;
+}
+
+/**
+ * Called if an ONU instance is destroyed.
+ *
+ * @param[in] object: the object/instance being destroyed
+ * @param[in] reason: this must be 'action_object_destroy'
+ *
+ * The function deletes the private data attached to the instance.
+ *
+ * @return amxd_status_ok (=0) upon success, another value in case of an error
+ */
+amxd_status_t _onu_destroyed(amxd_object_t* object,
+                             UNUSED amxd_param_t* param,
+                             amxd_action_t reason,
+                             UNUSED const amxc_var_t* const args,
+                             UNUSED amxc_var_t* const retval,
+                             UNUSED void* priv_unused) {
+
+    return object_destroyed_common(object, reason, private_data_for_onu);
+}
+
+
 /**
  * Called if an instance of an object interface is destroyed.
  *
@@ -294,30 +372,8 @@ amxd_status_t _interface_object_destroyed(amxd_object_t* object,
                                           UNUSED const amxc_var_t* const args,
                                           UNUSED amxc_var_t* const retval,
                                           UNUSED void* priv_unused) {
-    amxd_status_t rv = amxd_status_unknown_error;
-    object_intf_priv_t* priv = NULL;
-    char* path = NULL;
 
-    if(reason != action_object_destroy) {
-        SAH_TRACEZ_WARNING(ME, "Wrong reason, expected action_object_destroy(%d) got %d",
-                           action_object_destroy, reason);
-        rv = amxd_status_invalid_action;
-        goto exit;
-    }
-
-    when_null_trace(object, exit, ERROR, "object is NULL");
-    priv = (object_intf_priv_t*) object->priv;
-    path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
-    when_null_trace(priv, exit, WARNING, "object %s has no private data", path);
-    SAH_TRACEZ_DEBUG(ME, "Delete private data of %s", path);
-    oipriv_delete_private_data(priv);
-    object->priv = NULL;
-    rv = amxd_status_ok;
-
-exit:
-    if(path) {
-        free(path);
-    }
-    return rv;
+    return object_destroyed_common(object, reason,
+                                   private_data_for_object_interface);
 }
 
