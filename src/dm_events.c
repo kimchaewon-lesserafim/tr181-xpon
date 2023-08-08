@@ -95,12 +95,14 @@ static int isdot(int c) {
  *
  * @param[in] event_data  has path and new value of the Enable param which
  *                        changed value.
+ * @param[in] onu If true, Enable of an ONU instance changed, else Enable of
+ *                an ANI instance changed
  *
  * The function forwards the value to:
  * - the vendor module
  * - the persistency part of this plugin
  */
-static void onu_or_ani_enable_changed(const amxc_var_t* const event_data) {
+static void onu_or_ani_enable_changed(const amxc_var_t* const event_data, bool onu) {
 
     const char* const path = GETP_CHAR(event_data, "path");
     const bool enable = GETP_BOOL(event_data, "parameters.Enable.to");
@@ -116,7 +118,16 @@ static void onu_or_ani_enable_changed(const amxc_var_t* const event_data) {
 
     const char* const path_no_dot_cstr = amxc_string_get(&path_no_dot, 0);
 
-    pon_ctrl_set_enable(path_no_dot_cstr, enable);
+    /**
+     * When enabling an ONU, avoid enabling the ONU while tr181-xpon is still
+     * busy querying whether the ONU has EthernetUNI and ANI instances. Schedule
+     * a task to enable the ONU in the near future.
+     */
+    if(enable && onu) {
+        rth_schedule_enable(path_no_dot_cstr);
+    } else {
+        pon_ctrl_set_enable(path_no_dot_cstr, enable);
+    }
     persistency_enable(path_no_dot_cstr, enable);
 
     /**
@@ -144,7 +155,7 @@ void _onu_enable_changed(UNUSED const char* const event_name,
                          const amxc_var_t* const event_data,
                          UNUSED void* const priv) {
 
-    onu_or_ani_enable_changed(event_data);
+    onu_or_ani_enable_changed(event_data, /*onu=*/ true);
 }
 
 /**
@@ -157,7 +168,7 @@ void _ani_enable_changed(UNUSED const char* const event_name,
                          const amxc_var_t* const event_data,
                          UNUSED void* const priv) {
 
-    onu_or_ani_enable_changed(event_data);
+    onu_or_ani_enable_changed(event_data, /*onu=*/ false);
 }
 
 /**

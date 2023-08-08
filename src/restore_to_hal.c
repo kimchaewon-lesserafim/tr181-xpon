@@ -249,12 +249,26 @@ void rth_cleanup(void) {
  * The function creates a task to enable the object in the HAL, appends it to
  * the list of tasks managed by this restore_to_hal part, and starts the timer
  * to handle all tasks in that list.
+ *
+ * If there is already a task in the list to enable the object, the function
+ * immediately returns.
  */
 void rth_schedule_enable(const char* const object) {
 
     SAH_TRACEZ_DEBUG(ME, "object='%s'", object);
 
     when_null_trace(s_timer_handle_rth_tasks, exit, ERROR, "No timer");
+
+    const rth_task_t* task;
+    const char* path;
+    amxc_llist_iterate(it, &s_rth_tasks) {
+        task = amxc_llist_it_get_data(it, rth_task_t, it);
+        path = amxc_string_get(&task->path, 0);
+        if(strncmp(path, object, strlen(object)) == 0) {
+            SAH_TRACEZ_DEBUG(ME, "%s is already scheduled to be enabled", object);
+            return;
+        }
+    }
 
     if(rth_task_create(object) != NULL) {
         amxp_timer_start(s_timer_handle_rth_tasks, SHORT_TIMEOUT_MS);
