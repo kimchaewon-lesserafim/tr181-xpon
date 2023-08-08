@@ -5,7 +5,7 @@
     name = "tr181-xpon";
     mod_name = "mod_nm";
 
-    import-dbg = true;
+    import-dbg = false;
 
     definition_file = "${name}_definition.odl";
     defaults_dir = "defaults.d/";
