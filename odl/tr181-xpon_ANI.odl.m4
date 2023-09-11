@@ -494,6 +494,25 @@
                 on action validate call check_minimum -274;
             }
         }
+        
+        ifdef(`CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS', /**
+        * Throughput statistics for this interface.
+        *
+        * The CPE MUST reset the interface's Stats parameters
+        * (unless otherwise stated in individual object or parameter descriptions) either
+        * when the interface becomes operationally down due to a previous administrative
+        * down (i.e. the interface's Status parameter transitions to a down state after
+        * the interface is disabled) or when the interface becomes administratively up
+        * (i.e. the interface's Enable parameter transitions from false to true).
+        * Administrative and operational interface status is discussed in [Section 4.2.2/TR-181i2].
+        *
+        * @version 1.0
+        */
+        object Stats {
+            on action read call stats_object_read;
+            on action list call stats_object_list;
+            on action describe call stats_object_describe;
+        })
     }
 }
 

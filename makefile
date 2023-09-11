@@ -20,9 +20,11 @@ endef
 
 # targets
 all:
+	$(MAKE) -C odl all
 	$(MAKE) -C src all
 
 clean:
+	$(MAKE) -C odl clean
 	$(MAKE) -C src clean
 
 install: all

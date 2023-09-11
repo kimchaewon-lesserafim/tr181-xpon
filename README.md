@@ -24,6 +24,26 @@ make
 sudo -E make install
 ```
 
+For some vendor modules `mod_dmstats` is required. Clone the repo somewhere in the folder shared between the host and the container:
+
+```
+git clone git@gitlab.com:prpl-foundation/components/core/modules/mod_dmstats.git
+```
+
+Compile and install it in a non-root container shell:
+
+```
+cd mod_dmstats
+make
+sudo -E make install
+```
+
+Make sure that the following config variable is defined at the end in `makefile.inc` to enable the netdev interface statistics:
+```
+CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS=y
+```
+
+
 Check out [tr181-xpon](https://gitlab.com/prpl-foundation/components/core/plugins/tr181-xpon) and an XPON vendor module somewhere in the workspace shared between the container and the host. Choose a vendor module which can be tested in a container.
 
 Because the container does not install netmodel, remove following lines from `odl/tr181-xpon.odl`:
