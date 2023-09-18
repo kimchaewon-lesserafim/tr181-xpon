@@ -69,8 +69,15 @@
  * Functionality related to accessing (set/get) the TR-181 XPON DM.
  */
 
+/* System headers */
 #include <stdbool.h>
-#include <amxc/amxc_variant.h>
+#include <stddef.h>  /* size_t */
+
+/* Other libraries' headers */
+#include <amxc/amxc_variant.h> /* amxc_var_t */
+
+/* Own headers */
+#include "pon_mode.h" /* pon_mode_t */
 
 void dm_set_vendor_module(const char* name);
 void dm_set_module_error(void);
@@ -88,5 +95,7 @@ uint32_t dm_get_nr_of_ethernet_uni_instances(const char* const onu_path);
 uint32_t dm_get_nr_of_ani_instances(const char* const onu_path);
 
 bool dm_get_param(const char* path, const char* name, amxc_var_t* resp);
+bool dm_is_hex_password(const char* const ani_path, bool* is_hex);
+bool dm_get_ani_pon_mode(const char* const ani_path, pon_mode_t* pon_mode);
 
 #endif

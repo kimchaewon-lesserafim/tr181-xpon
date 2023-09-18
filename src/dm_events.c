@@ -80,7 +80,9 @@
 #include <amxc/amxc_macros.h> /* UNUSED */
 
 /* Own headers */
+#include "ani.h"              /* ani_strip_tc_authentication() */
 #include "object_intf_priv.h" /* oipriv_attach_private_data() */
+#include "password.h"         /* passwd_set_password() */
 #include "persistency.h"      /* persistency_enable() */
 #include "pon_ctrl.h"         /* pon_ctrl_set_enable() */
 #include "restore_to_hal.h"   /* rth_disable() */
@@ -198,5 +200,54 @@ void _status_changed(UNUSED const char* const event_name,
                      UNUSED void* const priv) {
 
     oipriv_update_last_change(event_data);
+}
+
+/**
+ * The Password parameter of an ANI instance changed value.
+ *
+ * @param[in] event_data: contains both the path of TC.Authentication object of
+ *     the ANI instance whose Password parameter changed value, and the new
+ *     value for that Password
+ *
+ * The function does not need to check if the password is valid:
+ * _check_password() already did that.
+ *
+ * The function (indirectly) forwards the value to:
+ * - the vendor module
+ * - the part of this plugin responsible for the upgrade persistent settings
+ */
+void _password_changed(UNUSED const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       UNUSED void* const priv) {
+
+    amxc_string_t path_no_dot; /* path with dot at the end trimmed */
+    amxc_string_t ani_instance;
+    amxc_string_init(&path_no_dot, 0);
+    amxc_string_init(&ani_instance, 0);
+
+    const char* const path = GETP_CHAR(event_data, "path");
+    const char* const password = GETP_CHAR(event_data, "parameters.Password.to");
+
+    when_null_trace(path, exit, ERROR, "path is NULL");
+    when_null_trace(password, exit, ERROR, "password is NULL");
+
+    SAH_TRACEZ_DEBUG(ME, "path='%s' password='%s'", path, password);
+
+    amxc_string_set(&path_no_dot, path);
+    amxc_string_trimr(&path_no_dot, isdot);
+
+    const char* const path_no_dot_cstr = amxc_string_get(&path_no_dot, 0);
+
+    if(!ani_strip_tc_authentication(path_no_dot_cstr, &ani_instance)) {
+        SAH_TRACEZ_ERROR(ME, "%s: failed to check password", path_no_dot_cstr);
+        goto exit;
+    }
+
+    const char* const ani_instance_cstr = amxc_string_get(&ani_instance, 0);
+    passwd_set_password(ani_instance_cstr, password);
+
+exit:
+    amxc_string_clean(&path_no_dot);
+    amxc_string_clean(&ani_instance);
 }
 

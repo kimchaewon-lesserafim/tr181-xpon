@@ -66,8 +66,9 @@
 /**
  * @file persistency.h
  *
- * Functionality related to saving and querying the persistent settings. The
- * only read-write parameters in the BBF XPON DM are:
+ * Functionality related to saving and querying the reboot persistent settings.
+ * The only read-write parameters in the BBF XPON DM which need to be reboot
+ * persistent are:
  * - XPON.ONU.{i}.Enable and
  * - XPON.ONU.{i}.ANI.{i}.Enable
  * Hence functions in this header are related to saving and querying the values
@@ -81,6 +82,8 @@
 
 void persistency_init(void);
 void persistency_cleanup(void);
+
+const char* persistency_get_folder(void);
 
 void persistency_enable(const char* const object, bool enable);
 bool persistency_is_enabled(const char* const object);

@@ -84,6 +84,7 @@ typedef enum _xpon_object_id {
     obj_id_gem_port,
     obj_id_transceiver,
     obj_id_ani_tc_onu_activation,
+    obj_id_ani_tc_authentication,
     obj_id_ani_tc_performance_thresholds,
     obj_id_ani_tc_alarms,
     obj_id_nbr,

@@ -294,9 +294,13 @@
                     When read, this parameter returns an empty string,
                     regardless of the actual value, unless the Controller has a
                     "secured" role.
+
+                    NOTE - For now this parameter always returns an empty string
+                           when read.
                 */
                 string Password {
-                    on action validate call check_maximum_length 72;
+                    on action validate call check_password;
+                    on action read call hide_value;
                 }
                 /**
                     If false, 'Password' is in ASCII format. If true, 'Password'

@@ -221,4 +221,8 @@ include "tr181-xpon_ANI.odl";
     on event "dm:object-changed" call status_changed
         filter 'path matches "XPON\.ONU\.[0-9]+\.ANI\.[0-9]+\.$" &&
                 contains("parameters.Status")';
+
+    on event "dm:object-changed" call password_changed
+        filter 'path matches "XPON\.ONU\.[0-9]+\.ANI\.[0-9]+\.TC\.Authentication\.$" &&
+                contains("parameters.Password")';
 }

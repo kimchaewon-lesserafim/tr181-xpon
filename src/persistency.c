@@ -63,8 +63,9 @@
 /**
  * @file persistency.c
  *
- * Functionality related to saving and querying the persistent settings. The
- * only read-write parameters in the BBF XPON DM are:
+ * Functionality related to saving and querying the reboot persistent settings.
+ * The only read-write parameters in the BBF XPON DM which need to be reboot
+ * persistent are:
  * - XPON.ONU.{i}.Enable and
  * - XPON.ONU.{i}.ANI.{i}.Enable
  *
@@ -202,6 +203,15 @@ void persistency_cleanup(void) {
 }
 
 /**
+ * Get the folder for reboot persistent settings for this plugin.
+ *
+ * It typically returns "/etc/config/tr181-xpon/".
+ */
+const char* persistency_get_folder(void) {
+    return s_storage_dir;
+}
+
+/**
  * Touch file if it does not exist yet.
  *
  * @param[in] file: file path
@@ -245,6 +255,8 @@ void persistency_enable(const char* const object, bool enable) {
     create_enabled_file_path(&file_path, object);
 
     const char* const file_path_cstr = amxc_string_get(&file_path, 0);
+
+    SAH_TRACEZ_DEBUG(ME, "object='%s enable=%d", object, enable);
 
     if(enable) {
         touch_file(file_path_cstr);

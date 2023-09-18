@@ -67,6 +67,7 @@
 #include "pon_ctrl.h"            /* pon_ctrl_init() */
 #include "populate_dm_startup.h" /* pplt_dm_init() */
 #include "restore_to_hal.h"      /* rth_init() */
+#include "upgrade_persistency.h" /* upgr_persistency_init() */
 #include "xpon_trace.h"
 
 typedef struct _xpon_mngr {
@@ -94,6 +95,7 @@ static void do_cleanup(void) {
     rth_cleanup();
     mod_module_mgmt_cleanup();
     persistency_cleanup();
+    upgr_persistency_cleanup();
 }
 
 int _xpon_mngr_main(int reason,
@@ -115,6 +117,7 @@ int _xpon_mngr_main(int reason,
             return -1;
         }
         persistency_init();
+        upgr_persistency_init();
         rth_init();
         if(!mod_module_mgmt_init(&module_error)) {
             if(module_error) {

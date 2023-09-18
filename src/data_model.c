@@ -81,11 +81,13 @@
 #include <amxd/amxd_transaction.h>
 
 /* Own headers */
+#include "ani.h"            /* ani_append_tc_authentication() */
 #include "dm_actions.h"     /* dm_actions_set_ignore_param_reads() */
 #include "dm_info.h"
 #include "dm_xpon_mngr.h"   /* xpon_mngr_get_dm() */
 #include "onu_priv.h"       /* onu_priv_attach_private_data() */
 #include "persistency.h"
+#include "password.h"
 #include "restore_to_hal.h" /* rth_schedule_enable() */
 #include "xpon_trace.h"
 
@@ -562,11 +564,11 @@ exit:
  * with that Enable parameter set to true, and schedule a timer to let this
  * know to the vendor module in 100 ms.
  *
- * If the instance to be created is an ONU instance, create and attach private
- * data to the instance to indicate the persistency of the RW Enable parameter
- * has been handled. The ANI also a has RW Enable parameter. The approach with
- * the private data is only done for an ONU because the PON vendor modules
- * create an ONU instance in 2 different ways:
+ * If the instance created is an ONU instance, create and attach private data to
+ * the instance to indicate the persistency of the RW Enable parameter has been
+ * handled. The ANI also a has RW Enable parameter. The approach with the
+ * private data is only done for an ONU because the PON vendor modules create an
+ * ONU instance in 2 different ways:
  *
  * - via this add_instance() call: then this add_instance() call attaches the
  *     private data to the ONU instance. If dm_change_object() is called
@@ -578,6 +580,9 @@ exit:
  *     dm_change_object() is. dm_change_object() will see that there is no
  *     private data attached to the ONU. Then that function will attach the
  *     private data and check if it should enable the ONU.
+ *
+ * If the instance created is an ANI instance, restore its PON password if there
+ * is one.
  *
  * @return true on success, else false
  */
@@ -634,6 +639,12 @@ static bool add_instance(const dm_action_info_t* const info) {
 
     if(obj_info->id == obj_id_onu) {
         add_private_data_to_onu(info->path, info->index);
+    } else if(obj_info->id == obj_id_ani) {
+        amxc_string_t ani_instance;
+        amxc_string_init(&ani_instance, 0);
+        amxc_string_setf(&ani_instance, "%s.%d", info->path, info->index);
+        passwd_restore_password(amxc_string_get(&ani_instance, 0));
+        amxc_string_clean(&ani_instance);
     }
 
     rv = true;
@@ -1218,3 +1229,102 @@ bool dm_get_param(const char* path, const char* name, amxc_var_t* resp) {
 exit:
     return false;
 }
+
+/**
+ * Find out if password for an ANI instance is in hex format or not.
+ *
+ * @param[in] ani_path: path to ANI instance, e.g. "XPON.ONU.1.ANI.1"
+ * @param[in,out] is_hex: function sets this to true if the parameter
+ *                        'HexadecimalPassword' of the ANI instance referred
+ *                        to by @a ani_path is true
+ *
+ * @return true on success, else false
+ */
+bool dm_is_hex_password(const char* const ani_path, bool* is_hex) {
+
+    bool rv = false;
+    amxc_var_t is_hex_variant;
+    amxc_string_t ani_auth_path;
+    amxc_var_init(&is_hex_variant);
+    amxc_string_init(&ani_auth_path, 0);
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    when_null(dm, exit);
+    when_null(is_hex, exit);
+
+    ani_append_tc_authentication(ani_path, &ani_auth_path);
+    const char* const ani_auth_path_cstr = amxc_string_get(&ani_auth_path, 0);
+
+    amxd_object_t* const object = amxd_dm_findf(dm, "%s", ani_auth_path_cstr);
+    when_null_trace(object, exit, WARNING, "%s does not exist",
+                    ani_auth_path_cstr);
+
+    if(amxd_status_ok != amxd_object_get_param(object, "HexadecimalPassword",
+                                               &is_hex_variant)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to get %s.HexadecimalPassword",
+                         ani_auth_path_cstr);
+        goto exit;
+    }
+
+    *is_hex = amxc_var_constcast(bool, &is_hex_variant);
+    rv = true;
+
+exit:
+    amxc_var_clean(&is_hex_variant);
+    amxc_string_clean(&ani_auth_path);
+    return rv;
+}
+
+/**
+ * Find out the PON Mode of an ANI.
+ *
+ * @param[in] ani_path: path to ANI instance, e.g. "XPON.ONU.1.ANI.1"
+ * @param[in,out] pon_mode: function sets this to the PON mode of the ANI
+ *     referred to by @a ani_path
+ *
+ * @return true on success, else false
+ */
+bool dm_get_ani_pon_mode(const char* const ani_path, pon_mode_t* pon_mode) {
+
+    bool rv = false;
+    amxc_var_t pon_mode_var;
+    amxc_var_init(&pon_mode_var);
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    when_null(dm, exit);
+    when_null(pon_mode, exit);
+
+    amxd_object_t* const object = amxd_dm_findf(dm, "%s", ani_path);
+    when_null_trace(object, exit, WARNING, "%s does not exist", ani_path);
+
+    if(amxd_status_ok != amxd_object_get_param(object, "PONMode",
+                                               &pon_mode_var)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to get %s.PONMode", ani_path);
+        goto exit;
+    }
+
+    const char* const pon_mode_cstr = amxc_var_constcast(cstring_t, &pon_mode_var);
+    if(strncmp(pon_mode_cstr, "Unknown", 7) == 0) {
+        *pon_mode = pon_mode_unknown;
+    } else if(strncmp(pon_mode_cstr, "G-PON", 5) == 0) {
+        *pon_mode = pon_mode_gpon;
+    } else if(strncmp(pon_mode_cstr, "XG-PON", 6) == 0) {
+        *pon_mode = pon_mode_xg_pon;
+    } else if(strncmp(pon_mode_cstr, "NG-PON2", 7) == 0) {
+        *pon_mode = pon_mode_ng_pon2;
+    } else if(strncmp(pon_mode_cstr, "XGS-PON", 7) == 0) {
+        *pon_mode = pon_mode_xgs_pon;
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Invalid PON mode: %s", pon_mode_cstr);
+        *pon_mode = pon_mode_unknown;
+        goto exit;
+    }
+
+    rv = true;
+
+exit:
+    amxc_var_clean(&pon_mode_var);
+    return rv;
+}
+
+

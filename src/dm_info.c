@@ -135,6 +135,11 @@ static const param_info_t ONU_ACTIVATION_PARAMS[] = {
     { .name = "ONUID", .type = AMXC_VAR_ID_UINT32  }
 };
 
+static const param_info_t AUTHENTICATION_PARAMS[] = {
+    { .name = "Password", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "HexadecimalPassword", .type = AMXC_VAR_ID_BOOL }
+};
+
 static const param_info_t PERFORMANCE_THRESHOLDS_PARAMS[] = {
     { .name = "SignalFail", .type = AMXC_VAR_ID_UINT32 },
     { .name = "SignalDegrade", .type = AMXC_VAR_ID_UINT32 }
@@ -242,6 +247,17 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .templates = NULL,
         .params = ONU_ACTIVATION_PARAMS,
         .n_params = ARRAY_SIZE(ONU_ACTIVATION_PARAMS),
+        .has_rw_enable = false
+    },
+    {
+        .id = obj_id_ani_tc_authentication,
+        .name = "Authentication",
+        .generic_path = "XPON.ONU.x.ANI.x.TC.Authentication",
+        .key_name = NULL,
+        .singletons = NULL,
+        .templates = NULL,
+        .params = AUTHENTICATION_PARAMS,
+        .n_params = ARRAY_SIZE(AUTHENTICATION_PARAMS),
         .has_rw_enable = false
     },
     {

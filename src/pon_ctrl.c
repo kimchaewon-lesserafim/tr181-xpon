@@ -80,6 +80,7 @@ static const char* const GET_LIST_OF_INSTANCES = "get_list_of_instances";
 static const char* const GET_OBJECT_CONTENT = "get_object_content";
 static const char* const GET_PARAM_VALUES = "get_param_values";
 static const char* const HANDLE_FILE_DESCRIPTOR = "handle_file_descriptor";
+static const char* const SET_PASSWORD = "set_password";
 
 static int call_pon_ctrl_function_common(const char* const func_name,
                                          amxc_var_t* args,
@@ -280,5 +281,30 @@ void pon_ctrl_handle_file_descriptor(int fd) {
     amxc_var_set(fd_t, &var, fd);
     call_pon_ctrl_function_common(HANDLE_FILE_DESCRIPTOR, &var, NULL);
     amxc_var_clean(&var);
+}
+
+/**
+ * Ask vendor module to apply the password.
+ *
+ * @param[in] ani_path: path to ANI instance, e.g. "XPON.ONU.1.ANI.1"
+ * @param[in] password: new value for the parameter Password of the ANI
+ *                      referred to by @a ani_path
+ * @param[in] hex: false if @a password is in ASCII format; true if @a password
+ *                 is in hexadecimal format
+ */
+void pon_ctrl_set_password(const char* const ani_path,
+                           const char* const password,
+                           bool hex) {
+    amxc_var_t args;
+    amxc_var_init(&args);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "ani_path", ani_path);
+    amxc_var_add_key(cstring_t, &args, "password", password);
+    amxc_var_add_key(bool, &args, "is_hexadecimal_password", hex);
+
+    SAH_TRACEZ_DEBUG(ME, "ani_path='%s' password='%s' hex=%d", ani_path, password, hex);
+    call_pon_ctrl_function_common(SET_PASSWORD, &args, NULL);
+    amxc_var_clean(&args);
 }
 

@@ -66,14 +66,16 @@
 /**
  * @file restore_to_hal.h
  *
- * Functionality related to restoring persistent settings towards the HAL.
- * The only read-write fiels in the BBF XPON DM are:
+ * Functionality related to enabling objects towards the HAL at startup if they
+ * are enabled according to the persistent settings.
+ *
+ * The only read-write Enable fields in the BBF XPON DM are:
  * - XPON.ONU.{i}.Enable and
  * - XPON.ONU.{i}.ANI.{i}.Enable
  *
- * This plugin calls rth_schedule_enable() for each such parameter which is
- * true according to the persistent settings. The restore_to_hal part then
- * enables the object in the HAL.
+ * This plugin calls rth_schedule_enable() for each such parameter which is true
+ * according to the persistent settings. The restore_to_hal part then enables
+ * the object in the HAL.
  */
 
 void rth_init(void);

@@ -69,6 +69,7 @@
 #include <stdio.h>
 #endif
 #include <stdlib.h> /* free() */
+#include <string.h> /* strlen() */
 
 /* Other libraries' headers */
 #include <amxc/amxc_macros.h>
@@ -79,8 +80,10 @@
 #include <amxd/amxd_object.h>
 
 /* Own headers */
+#include "ani.h"              /* ani_strip_tc_authentication() */
 #include "object_intf_priv.h" /* object_intf_priv_t */
 #include "onu_priv.h"         /* onu_priv_t */
+#include "password.h"         /* passwd_check_password() */
 #include "pon_ctrl.h"         /* pon_ctrl_get_param_values() */
 #include "utils_time.h"       /* time_get_system_uptime() */
 #include "xpon_trace.h"
@@ -375,5 +378,65 @@ amxd_status_t _interface_object_destroyed(amxd_object_t* object,
 
     return object_destroyed_common(object, reason,
                                    private_data_for_object_interface);
+}
+
+
+/**
+ * Called if Password parameter of an ANI instance is changed.
+ *
+ * @param[in] object: the TC.Authentication object of an ANI instance whose
+ *                    Password parameter is changed
+ * @param[in] reason: this must be 'action_param_validate'
+ * @param[in] args: variant with cstring_t value for the Password
+ *
+ * @return amxd_status_ok (=0) upon success, another value in case of an error
+ */
+amxd_status_t _check_password(amxd_object_t* object,
+                              UNUSED amxd_param_t* param,
+                              amxd_action_t reason,
+                              const amxc_var_t* const args,
+                              UNUSED amxc_var_t* const retval,
+                              UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    const char* password = NULL;
+    char* path = NULL;
+    amxc_string_t ani_path;
+    amxc_string_init(&ani_path, 0);
+
+    when_null_status(object, exit, status = amxd_status_invalid_function_argument);
+    when_null_status(args, exit, status = amxd_status_invalid_function_argument);
+
+    when_true_status(reason != action_param_validate, exit,
+                     status = amxd_status_function_not_implemented);
+
+    password = amxc_var_constcast(cstring_t, args);
+    when_null_trace(password, exit, ERROR, "password is NULL");
+
+    if(strlen(password) != 0) {
+
+        path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+        when_null_trace(path, exit, ERROR, "path is NULL");
+        if(!ani_strip_tc_authentication(path, &ani_path)) {
+            SAH_TRACEZ_ERROR(ME, "%s: failed to check password", path);
+            goto exit;
+        }
+
+        SAH_TRACEZ_DEBUG(ME, "path='%s' password='%s'", path, password);
+
+        const char* const ani_path_cstr = amxc_string_get(&ani_path, 0);
+        if(!passwd_check_password(ani_path_cstr, password)) {
+            status = amxd_status_invalid_value;
+            goto exit;
+        }
+    }
+
+    status = amxd_status_ok;
+
+exit:
+    if(path) {
+        free(path);
+    }
+    amxc_string_clean(&ani_path);
+    return status;
 }
 
