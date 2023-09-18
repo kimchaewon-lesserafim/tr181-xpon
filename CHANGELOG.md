@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.3 - 2023-09-18(15:18:22 +0000)
+
+### New
+
+- [PON] Support entire XPON DM
+
 ## Release v1.3.2 - 2023-08-08(10:38:09 +0000)
 
 ### Fixes
