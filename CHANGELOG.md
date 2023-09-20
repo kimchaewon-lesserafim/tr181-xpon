@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.4 - 2023-09-20(15:45:54 +0000)
+
+### New
+
+- - PON vendor module: show correct IF to non-OMCI domain
+
 ## Release v1.3.3 - 2023-09-18(15:18:22 +0000)
 
 ### New
