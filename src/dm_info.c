@@ -80,7 +80,8 @@
 static const param_info_t ONU_PARAMS[] = {
     { .name = ENABLE_PARAM, .type = AMXC_VAR_ID_BOOL    },
     { .name = "Version", .type = AMXC_VAR_ID_CSTRING },
-    { .name = "EquipmentID", .type = AMXC_VAR_ID_CSTRING }
+    { .name = "EquipmentID", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "UsePPTPEthernetUNIasIFtoNonOmciDomain", .type = AMXC_VAR_ID_BOOL }
 };
 
 static const param_info_t SOFTWARE_IMAGE_PARAMS[] = {
