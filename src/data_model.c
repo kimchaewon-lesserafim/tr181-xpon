@@ -841,7 +841,6 @@ int dm_change_object(const amxc_var_t* const args) {
         rc = 0;
         goto exit;
     }
-    amxc_string_clean(&path);
 
     amxd_trans_t transaction;
     amxd_trans_init(&transaction);
@@ -856,11 +855,11 @@ int dm_change_object(const amxc_var_t* const args) {
 
     if(info.obj_id == obj_id_onu) {
         if(object->priv == NULL) {
-            SAH_TRACEZ_DEBUG(ME, "ONU.%d has no private data", info.index);
+            SAH_TRACEZ_DEBUG(ME, "%s has no private data", path_cstr);
             onu_priv_attach_private_data(object);
             update_enable(&transaction, info.path, info.index);
         } else {
-            SAH_TRACEZ_DEBUG(ME, "ONU.%d already has private data", info.index);
+            SAH_TRACEZ_DEBUG(ME, "%s already has private data", path_cstr);
         }
     }
 
@@ -871,6 +870,7 @@ int dm_change_object(const amxc_var_t* const args) {
     rc = 0;
 
 exit_cleanup:
+    amxc_string_clean(&path);
     amxd_trans_clean(&transaction);
 exit:
     return rc;
