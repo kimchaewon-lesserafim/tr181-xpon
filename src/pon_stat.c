@@ -267,3 +267,18 @@ int watch_file_descriptor_stop(UNUSED const char* function_name,
     return watch_file_descriptor_common(args, /*start=*/ false);
 }
 
+/**
+ * Update a parameter of the XPON object.
+ *
+ * @param[in] args: must be htable with the keys 'name' and 'value'.
+ *
+ * @return 0 on success, else -1.
+ */
+int dm_set_xpon_parameter(UNUSED const char* function_name,
+                          amxc_var_t* args,
+                          UNUSED amxc_var_t* ret) {
+
+    SAH_TRACEZ_INFO(ME, "called");
+    return dm_set_xpon_parameter_impl(args);
+}
+

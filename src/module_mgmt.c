@@ -104,6 +104,7 @@ static const pon_stat_function_t PON_STAT_FUNCTIONS[] = {
     { .name = "omci_reset_mib", .impl = omci_reset_mib      },
     { .name = "watch_file_descriptor_start", .impl = watch_file_descriptor_start },
     { .name = "watch_file_descriptor_stop", .impl = watch_file_descriptor_stop },
+    { .name = "dm_set_xpon_parameter", .impl = dm_set_xpon_parameter },
     { .name = NULL, .impl = NULL } /* sentinel */
 };
 

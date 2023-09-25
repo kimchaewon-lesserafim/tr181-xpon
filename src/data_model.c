@@ -1086,6 +1086,40 @@ exit:
 }
 
 /**
+ * Update a parameter of the XPON object.
+ *
+ * @param[in] args: must be htable with the keys 'name' and 'value'.
+ *
+ * @return 0 on success, else -1
+ */
+int dm_set_xpon_parameter_impl(const amxc_var_t* const args) {
+    int rc = -1;
+    amxd_object_t* const xpon = dm_get_xpon_object();
+    when_null(xpon, exit);
+
+    const amxc_htable_t* const htable = amxc_var_constcast(amxc_htable_t, args);
+    when_null_trace(htable, exit, ERROR, "args is not an htable");
+
+    const char* const name = GET_CHAR(args, "name");
+    when_null_trace(name, exit, ERROR, "Failed to get name");
+
+    if(strncmp(name, "FsmState", 8) != 0) {
+        SAH_TRACEZ_WARNING(ME, "dm_set_xpon_parameter() only supports XPON.FsmState");
+        goto exit;
+    }
+
+    amxc_var_t* const value = GET_ARG(args, "value");
+    when_null_trace(value, exit, ERROR, "Failed to get value");
+
+    const amxd_status_t status = amxd_object_set_param(xpon, name, value);
+    when_true_trace(status != amxd_status_ok, exit, ERROR,
+                    "Failed to update %s: status=%d", name, status);
+    rc = 0;
+exit:
+    return rc;
+}
+
+/**
  * Return true if a certain instance of a template object exists.
  *
  * @param[in] path   object path, e.g., "XPON.ONU"

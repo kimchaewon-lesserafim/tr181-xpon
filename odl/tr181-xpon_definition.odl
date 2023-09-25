@@ -96,6 +96,14 @@
         }
 
         /**
+            FSM state of the vendor module.
+
+            A vendor module might use an FSM for implementation. To ease
+            debugging it can use this parameter to report the FSM state.
+        */
+        %protected %read-only string FsmState;
+
+        /**
             This object models one xPON interface or ONU as specified by the ITU
             based PON standards.
 
