@@ -201,7 +201,18 @@ void persistency_cleanup(void) {
     }
 }
 
-static void create_file(const char* const file) {
+/**
+ * Touch file if it does not exist yet.
+ *
+ * @param[in] file: file path
+ */
+static void touch_file(const char* const file) {
+    /* Avoid writing the file if it already exists */
+    if(access(file, F_OK) == 0) {
+        SAH_TRACEZ_DEBUG2(ME, "%s already exists", file);
+        return;
+    }
+
     FILE* f = fopen(file, "w");
     if(NULL == f) {
         SAH_TRACEZ_ERROR(ME, "Failed to create '%s': %s", file, strerror(errno));
@@ -236,7 +247,7 @@ void persistency_enable(const char* const object, bool enable) {
     const char* const file_path_cstr = amxc_string_get(&file_path, 0);
 
     if(enable) {
-        create_file(file_path_cstr);
+        touch_file(file_path_cstr);
     } else {
         unlink(file_path_cstr);
     }
