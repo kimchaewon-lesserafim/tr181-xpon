@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.5 - 2023-10-02(12:20:24 +0000)
+
+### New
+
+- Support PON password
+
+### Fixes
+
+- Fix debug message about nonexistent ONU instance
+
 ## Release v1.3.4 - 2023-09-20(15:45:54 +0000)
 
 ### New
