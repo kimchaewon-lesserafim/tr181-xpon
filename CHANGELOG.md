@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.6 - 2023-10-04(16:59:06 +0000)
+
+### Fixes
+
+- tr181-xpon: crash upon receiving GEM ports
+
 ## Release v1.3.5 - 2023-10-02(12:20:24 +0000)
 
 ### New
