@@ -399,9 +399,15 @@ static void query_content(const task_t* task) {
     query_children(path, task->index, id, false);
     query_children(path, task->index, id, true);
 
-    /* Indicate ONU is initialised */
-    SAH_TRACEZ_INFO(ME, "ONU initialised index=%d", task->index);
-    s_onu_initialised[task->index] = 1;
+    if(obj_id_onu == id) {
+        if((task->index != 0) && (task->index <= MAX_NR_OF_ONUS)) {
+            SAH_TRACEZ_INFO(ME, "XPON.ONU.%d is initialised", task->index);
+            s_onu_initialised[task->index - 1] = 1;
+        } else {
+            SAH_TRACEZ_ERROR(ME, "XPON.ONU: invalid index: %d: not in [1, %d]",
+                             task->index, MAX_NR_OF_ONUS);
+        }
+    }
 
 exit:
     amxc_var_clean(&ret);
@@ -483,7 +489,7 @@ static void query_indexes(const task_t* task) {
         /* check instance exist AND is initialized (only for ONU) */
         SAH_TRACEZ_DEBUG(ME, "check instance already exists path=%s, index=%d", path, index);
         if(strcmp(path, "XPON.ONU") == 0) {
-            if(index > MAX_NR_OF_ONUS) {
+            if((0 == index) || (index > MAX_NR_OF_ONUS)) {
                 SAH_TRACEZ_ERROR(ME, "Invalid index: %d: not in [1, %d]", index, MAX_NR_OF_ONUS);
                 continue;
             }
@@ -572,7 +578,7 @@ static void query_onu_instances(amxp_timer_t* timer, UNUSED void* priv) {
     /* Check if all the onu instances are initialised */
     uint32_t n_onu_instances = dm_get_nr_of_onu_instances();
     /* Substract the instances that are not initialised */
-    for(uint32_t i = 0; i < n_onu_instances; i++) {
+    for(int i = 0; i < MAX_NR_OF_ONUS; i++) {
         n_onu_instances -= (!s_onu_initialised[i]) ? 1 : 0;
     }
     if(MAX_NR_OF_ONUS == n_onu_instances) {
