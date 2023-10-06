@@ -92,7 +92,7 @@ static uint32_t s_cntr_query_onus = 0;
 static amxc_llist_t s_tasks = { 0 };
 /* Timer to handle tasks in 's_tasks' */
 static amxp_timer_t* s_timer_handle_tasks = NULL;
-/* list of ONU's to indicate they are initialised */
+/* List of ONU's to indicate they are initialised */
 static bool s_onu_initialised[MAX_NR_OF_ONUS] = { 0 };
 
 
@@ -486,7 +486,11 @@ static void query_indexes(const task_t* task) {
         }
         const uint32_t index = atoi(index_cstr);
 
-        /* check instance exist AND is initialized (only for ONU) */
+        /**
+         * Check instance exists.
+         *
+         * For an XPON.ONU instance also check if it's already initialised.
+         */
         SAH_TRACEZ_DEBUG(ME, "check instance already exists path=%s, index=%d", path, index);
         if(strcmp(path, "XPON.ONU") == 0) {
             if((0 == index) || (index > MAX_NR_OF_ONUS)) {
@@ -559,7 +563,7 @@ static void handle_task(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
 }
 
 /**
- * Ask vendor module for instances of XPON.ON
+ * Ask vendor module for instances of XPON.ONU.
  *
  * @param[in,out] timer  timer to query the instances of XPON.ONU every 10 s
  *
@@ -575,14 +579,16 @@ static void query_onu_instances(amxp_timer_t* timer, UNUSED void* priv) {
 
     SAH_TRACEZ_DEBUG(ME, "s_cntr_query_onus=%d", s_cntr_query_onus);
 
-    /* Check if all the onu instances are initialised */
-    uint32_t n_onu_instances = dm_get_nr_of_onu_instances();
-    /* Substract the instances that are not initialised */
+    /* Check if all the ONU instances are initialised */
+    bool all_onus_initialised = true;
     for(int i = 0; i < MAX_NR_OF_ONUS; i++) {
-        n_onu_instances -= (!s_onu_initialised[i]) ? 1 : 0;
+        if(!s_onu_initialised[i]) {
+            all_onus_initialised = false;
+            break;
+        }
     }
-    if(MAX_NR_OF_ONUS == n_onu_instances) {
-        SAH_TRACEZ_INFO(ME, "All %d ONUs found", MAX_NR_OF_ONUS);
+    if(all_onus_initialised) {
+        SAH_TRACEZ_INFO(ME, "All %d ONUs found and initialised", MAX_NR_OF_ONUS);
         amxp_timer_stop(timer);
         goto exit;
     }

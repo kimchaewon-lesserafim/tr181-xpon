@@ -90,7 +90,6 @@ int dm_omci_reset_mib(const amxc_var_t* const args);
 int dm_set_xpon_parameter_impl(const amxc_var_t* const args);
 
 bool dm_does_instance_exist(const char* path, uint32_t index);
-uint32_t dm_get_nr_of_onu_instances(void);
 uint32_t dm_get_nr_of_ethernet_uni_instances(const char* const onu_path);
 uint32_t dm_get_nr_of_ani_instances(const char* const onu_path);
 

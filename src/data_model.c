@@ -1180,13 +1180,6 @@ exit:
 }
 
 /**
- * Return the number of instances of XPON.ONU.
- */
-uint32_t dm_get_nr_of_onu_instances(void) {
-    return get_nr_of_instances("XPON.ONU");
-}
-
-/**
  * Return the number of EthernetUNI instances for a certain XPON.ONU instance.
  *
  * @param[in] path  path of a certain XPON.ONU instance, e.g. "XPON.ONU.1"
