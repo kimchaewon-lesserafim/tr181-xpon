@@ -21,6 +21,9 @@ case $1 in
         else
             ba-cli "XPON.?"
         fi
+        if [ -x /usr/lib/amx/tr181-xpon/modules/debuginfo_vendor ]; then
+            /usr/lib/amx/tr181-xpon/modules/debuginfo_vendor
+        fi
         ;;
     restart)
         $0 stop
