@@ -531,8 +531,7 @@ static void schedule_remaining_tasks(void) {
 /**
  * Handle the 1st task from s_tasks, remove it from the list, and delete it.
  *
- * Subsequently reschedule the timer if handling the task added new tasks to
- * s_tasks.
+ * Subsequently reschedule the timer if there are remaining tasks.
  */
 static void handle_task(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
 
