@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.7 - 2023-10-06(12:04:47 +0000)
+
+### Changes
+
+- tr1810-xpon: call debuginfo script of vendor module if present
+
 ## Release v1.3.6 - 2023-10-04(16:59:06 +0000)
 
 ### Fixes
