@@ -1,8 +1,5 @@
 include ../makefile.inc
 
-# Include components.config to get value for CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS
--include $(STAGINGDIR)/components.config
-
 # build destination directories
 OUTPUTDIR = ../output/$(MACHINE)
 OBJDIR = $(OUTPUTDIR)
