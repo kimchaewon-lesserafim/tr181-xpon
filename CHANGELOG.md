@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.8 - 2023-11-27(15:45:15 +0000)
+
+### Fixes
+
+- tr181-xpon: adapt to prpl community builds
+
 ## Release v1.3.7 - 2023-10-06(12:04:47 +0000)
 
 ### Changes
