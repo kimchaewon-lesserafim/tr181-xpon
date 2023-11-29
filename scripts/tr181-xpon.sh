@@ -2,9 +2,18 @@
 ulimit -c unlimited
 name="tr181-xpon"
 
+proxypath="Device.XPON."
+realpath="XPON."
+
+function tr181_mapping () {
+        ubus -t 60 wait_for ProxyManager
+        ubus call ProxyManager register "{'proxy' : '$proxypath','real' : '$realpath'}"
+}
+
 case $1 in
     start|boot)
         source /etc/environment
+        tr181_mapping &
         ${name} -D
         ;;
     stop|shutdown)
@@ -13,6 +22,7 @@ case $1 in
         else
             killall ${name}
         fi
+        ubus call ProxyManager unregister "{'proxy' : '$proxypath','real' : '$realpath'}"
         ;;
     debuginfo|d)
         # ba-cli does not yet handle protected
