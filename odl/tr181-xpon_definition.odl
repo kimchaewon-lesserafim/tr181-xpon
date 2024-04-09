@@ -118,9 +118,10 @@
                 prevent user traffic from flowing, suppress notifications, and
                 power down as much as possible.
 
-                This parameter is read-write. But because the plugin does not
-                handle its persistency via the odl mechanism, this parameter
-                does have the attribute '%persistent'.
+                This parameter is read-write and the plugin saves it
+                persistently. But because the plugin does not handle its
+                persistency via the odl mechanism, this parameter does not have
+                the attribute '%persistent'.
             */
             bool Enable = false;
 

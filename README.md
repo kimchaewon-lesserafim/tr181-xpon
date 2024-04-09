@@ -17,6 +17,7 @@
 | IPC          | interprocess communication            |
 | OMCI         | ONU management and control interface  |
 | ONU          | Optical Network Unit                  |
+| PCM          | Persistent Configuration Manager      |
 | PON          | Passive Optical Network               |
 | PPTP         | Physical path termination point       |
 | UNI          | User Network Interface                |
@@ -199,6 +200,27 @@ CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS
 Its default value is 1. `tr181-xpon` regularly asks the vendor module at startup which instances there are for `XPON.ONU`. `tr181-xpon` assumes that the vendor module might not immediately know the correct answer. It might take a few minutes. A board might e.g. have a G-PON IF and an XGS-PON IF. After startup it might take a while before the vendor module sees those 2 PON IFs. If e.g. the G-PON IF appears, the vendor module might reply to `get_list_of_instances()` call (querying the ONU instances) that `XPON.ONU.1` exists, with `XPON.ONU.1` being the G-PON IF. A bit later the XGS-PON IF might appear, and then the vendor module will reply that there 2 `XPON.ONU` instances: `XPON.ONU.1` for the G-PON IF and `XPON.ONU.2` for the XGS-PON IF.
 
 `tr181-xpon` queries the number of ONUs for about 5 minutes after startup until the number of instances reported by the vendor module is equal to `CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS`. Then `tr181-xpon` assumes all PON IFs are 'found' and it stops polling.
+
+## Persistency
+
+### General
+
+The only read-write parameters in the XPON DM which need to be persistent are:
+- `XPON.ONU.{i}.Enable`
+- `XPON.ONU.{i}.ANI.{i}.Enable`
+- `XPON.ONU.{i}.ANI.{i}.TC.Authentication.HexadecimalPassword`
+- `XPON.ONU.{i}.ANI.{i}.TC.Authentication.Password`
+
+The object instances do not exist right after `tr181-xpon` has loaded the odl files defining the DM, and the \_defaults.odl file. The plugin creates them afterwards, while querying the state in the HAL, or when it receives a notification from the HAL to create such an instance. Therefore `tr181-xpon` does not use the odl mechanism to save and restore the values of the parameters above.
+
+All the settings above must be upgrade persistent. Normally such parameters must be marked with `userflags %upc` in the odl file (`upc` stands for upgrade persistent configuration). But because `tr181-xpon` does not use the odl mechanism for persistency, it saves its settings in the folder the Persistent Configuration Manager, i.e. `tr181-pcm`, uses for the upc. That folder is default `/cfg/pcm`. `tr181-xpon` creates the subfolder `/cfg/pcm/tr181-xpon`, and saves its settings in that subfolder.
+
+`tr181-xpon` creates the symlink `/etc/config/tr181-xpon` to `/cfg/pcm/tr181-xpon` for user convenience: users might look in /etc/config for debugging because that's where most components store their settings.
+
+
+### Enabling an ONU
+
+Upon creating an `XPON.ONU` instance,`tr181-xpon` checks its persistency files to determine if the instance is enabled. If it is, it sets its `Enable` parameter to 1. It does not immediately call `set_enable()` to let the vendor module know that the ONU is enabled. It rather schedules a timer with a timeout of 100 ms to check if the ONU has at least one `EthernetUNI` instance and one `ANI` instance. If that condition is not true, it reschedules the timer with a timeout of 1 s. When the condition is true, it calls `set_enable()` to let the vendor module know the ONU is enabled. This eases the implementation in the vendor module. If an ONU is enabled, a vendor module typically wants to update certain parameters in the `EthernetUNI` or `ANI` instance(s). But if they do not exist yet, `tr181-xpon` will log an error it is unable to do so. `tr181-xpon` keeps rescheduling the timer with a timeout of 1 s until there is at least one `EthernetUNI` instance and one `ANI` instance. If this is still not the case after a few times, it calls `set_enable()` anyway (and no longer reschedules the timer).
 
 
 ## Specific features

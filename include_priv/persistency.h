@@ -66,15 +66,10 @@
 /**
  * @file persistency.h
  *
- * Functionality related to saving and querying the reboot persistent settings.
- * The only read-write parameters in the BBF XPON DM which need to be reboot
- * persistent are:
- * - XPON.ONU.{i}.Enable and
- * - XPON.ONU.{i}.ANI.{i}.Enable
- * Hence functions in this header are related to saving and querying the values
- * of those parameters. See doc at the top of persistency.c for more info about
- * the implementation, more particularly why the implementation does not use the
- * odl mechanism.
+ * Functionality related to saving and querying the persistent settings.
+ *
+ * See doc at the top of persistency.c for more info about the implementation,
+ * more particularly why the implementation does not use the odl mechanism.
  */
 
 #include <stdbool.h>
@@ -83,9 +78,10 @@
 void persistency_init(void);
 void persistency_cleanup(void);
 
-const char* persistency_get_folder(void);
-
 void persistency_enable(const char* const object, bool enable);
 bool persistency_is_enabled(const char* const object);
+
+void persistency_set_password(const char* const ani_path, const char* const password, bool hex);
+bool persistency_get_password(const char* const ani_path, char* const password, bool* hex);
 
 #endif

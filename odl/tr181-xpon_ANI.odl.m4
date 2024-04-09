@@ -92,9 +92,9 @@
             laser of the associated transceiver(s). It's not required to disable
             the RX part of the transceivers as well.
 
-            This parameter is read-write. But because the plugin does not
-            handle its persistency via the odl mechanism, this parameter
-            does not have the attribute '%persistent'.
+            This parameter is read-write and the plugin saves it persistently.
+            But because the plugin does not handle its persistency via the odl
+            mechanism, this parameter does not have the attribute '%persistent'.
         */
         bool Enable = false;
 
@@ -297,6 +297,11 @@
 
                     NOTE - For now this parameter always returns an empty string
                            when read.
+
+                    This parameter is read-write and the plugin saves it
+                    persistently. But because the plugin does not handle its
+                    persistency via the odl mechanism, this parameter does not
+                    have the attribute '%persistent'.
                 */
                 string Password {
                     on action validate call check_password;
@@ -307,6 +312,11 @@
                     is in hexadecimal format.
 
                     See the parameter 'Password' for more info.
+
+                    This parameter is read-write and the plugin saves it
+                    persistently. But because the plugin does not handle its
+                    persistency via the odl mechanism, this parameter does not
+                    have the attribute '%persistent'.
                 */
                 bool HexadecimalPassword;
             }

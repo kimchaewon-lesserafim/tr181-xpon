@@ -7,6 +7,10 @@
 
     import-dbg = false;
 
+    // tr181-xpon uses /cfg/pcm for persistency instead of /etc/config. pcm
+    // stands for Persistent Configuration Manager. The folder contains
+    // upgrade persistent settings.
+    rw_data_path = "${prefix}/cfg/pcm";
     definition_file = "${name}_definition.odl";
     defaults_dir = "defaults.d/";
 

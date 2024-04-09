@@ -76,8 +76,8 @@
 #include "ani.h"                 /* ani_append_tc_authentication() */
 #include "data_model.h"          /* dm_is_hex_password() */
 #include "password_constants.h"  /* MAX_GPON_PASSWORD_LEN */
+#include "persistency.h"         /* persistency_set_password() */
 #include "pon_ctrl.h"            /* pon_ctrl_set_password() */
-#include "upgrade_persistency.h" /* upgr_persistency_set_password() */
 #include "xpon_trace.h"
 
 
@@ -179,7 +179,7 @@ void passwd_set_password(const char* const ani_path,
         }
     }
 
-    upgr_persistency_set_password(ani_path, password, is_hex);
+    persistency_set_password(ani_path, password, is_hex);
     pon_ctrl_set_password(ani_path, password, is_hex);
 
 exit:
@@ -239,7 +239,7 @@ void passwd_restore_password(const char* const ani_path) {
     SAH_TRACEZ_DEBUG(ME, "ani_path='%s'", ani_path);
     char password[MAX_PASSWORD_LEN_PLUS_ONE] = { 0 };
     bool hex = false;
-    if(!upgr_persistency_get_password(ani_path, password, &hex)) {
+    if(!persistency_get_password(ani_path, password, &hex)) {
         SAH_TRACEZ_ERROR(ME, "ani='%s': failed to get password", ani_path);
         goto exit;
     }

@@ -12,6 +12,12 @@ function tr181_mapping () {
 
 case $1 in
     start|boot)
+        # tr181-xpon no longer uses /etc/config/tr181-xpon for persistency. It
+        # uses /cfg/pcm/tr181-xpon. Remove the folder /etc/config/tr181-xpon if
+        # it exists.
+        if [ -d /etc/config/tr181-xpon ]; then
+            rm -rf /etc/config/tr181-xpon
+        fi
         source /etc/environment
         tr181_mapping &
         ${name} -D
