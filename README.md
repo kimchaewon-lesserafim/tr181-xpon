@@ -201,6 +201,27 @@ Its default value is 1. `tr181-xpon` regularly asks the vendor module at startup
 
 `tr181-xpon` queries the number of ONUs for about 5 minutes after startup until the number of instances reported by the vendor module is equal to `CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS`. Then `tr181-xpon` assumes all PON IFs are 'found' and it stops polling.
 
+### Populate DM immediately at startup
+
+It's possible to let `tr181-xpon` create one or more `XPON.ONU` instances immediately at startup, before loading a vendor module (and hence before asking the vendor module for a list of instances with `get_list_of_instances()`). Do this by putting a `tr181-xpon_defaults.odl` in `/etc/amx/tr181-xpon/defaults.d`. The following example content creates one ONU instance with `G-PON` as PON mode and the parameter `UsePPTPEthernetUNIasIFtoNonOmciDomain` set to true (see section "VEIP versus PPTP Ethernet UNI" below for its meaning):
+
+```
+%populate {
+    object XPON.ONU {
+        instance add (Name = "ONU.1") {
+            parameter PONMode = "G-PON";
+            parameter UsePPTPEthernetUNIasIFtoNonOmciDomain = true;
+        }
+    }
+}
+```
+
+This approach can be used for HGWs with one G-PON ONU and for which you want to use a PPTP Ethernet UNI (as IF to the non-OMCI domain).
+
+If `tr181-xpon` afterwards receives info from the vendor module indicating there is one `XPON.ONU` instance, it does not have to create the `XPON.ONU` instance anymore; it only updates parameters of the instance if needed.
+
+This is a possible approach to configure certain parameters at startup for an HGW. Another approach could be to let the vendor module pass this info to `tr181-xpon`.
+
 ## Persistency
 
 ### General
