@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.1 - 2024-04-15(08:48:33 +0000)
+
+### Fixes
+
+- - tr181-xpon: save settings in upgrade persistent folder
+
 ## Release v1.4.0 - 2023-11-29(14:02:20 +0000)
 
 ### New
