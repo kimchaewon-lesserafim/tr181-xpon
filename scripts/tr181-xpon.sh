@@ -8,7 +8,7 @@ name="tr181-xpon"
 proxypath="Device.XPON."
 realpath="XPON."
 
-function tr181_mapping () {
+tr181_mapping (){
         ubus -t 60 wait_for ProxyManager
         ubus call ProxyManager register "{'proxy' : '$proxypath','real' : '$realpath'}"
 }
@@ -26,7 +26,7 @@ case $1 in
         ;;
     stop|shutdown)
         if [ -f /var/run/${name}.pid ]; then
-            kill `cat /var/run/${name}.pid`
+            kill "$(cat /var/run/${name}.pid)"
         else
             killall ${name}
         fi
