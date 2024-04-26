@@ -1,5 +1,8 @@
 #!/bin/sh
-ulimit -c unlimited
+
+[ -f /etc/environment ] && . /etc/environment
+# shellcheck disable=SC3045
+ulimit -c "${ULIMIT_CONFIGURATION:-0}"
 name="tr181-xpon"
 
 proxypath="Device.XPON."
@@ -18,7 +21,6 @@ case $1 in
         if [ -d /etc/config/tr181-xpon ]; then
             rm -rf /etc/config/tr181-xpon
         fi
-        source /etc/environment
         tr181_mapping &
         ${name} -D
         ;;
