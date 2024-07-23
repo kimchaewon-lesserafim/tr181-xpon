@@ -1,52 +1,54 @@
 #!/bin/sh
 
-[ -f /etc/environment ] && . /etc/environment
-# shellcheck disable=SC3045
-ulimit -c "${ULIMIT_CONFIGURATION:-0}"
+# shellcheck disable=SC1091 # Do not follow sourced files
+. /usr/lib/amx/scripts/amx_init_functions.sh
+
 name="tr181-xpon"
-
+datamodel_root="XPON"
 proxypath="Device.XPON."
-realpath="XPON."
 
-tr181_mapping (){
-        ubus -t 60 wait_for ProxyManager
-        ubus call ProxyManager register "{'proxy' : '$proxypath','real' : '$realpath'}"
+tr181_mapping_register(){
+    ubus -t 60 wait_for ProxyManager
+    ubus call ProxyManager register "{'proxy' : '$proxypath','real' : '${datamodel_root}.'}"
+}
+
+tr181_mapping_unregister(){
+    ubus call ProxyManager unregister "{'proxy' : '$proxypath','real' : '${datamodel_root}.'}" 
+}
+
+# tr181-xpon no longer uses /etc/config/tr181-xpon for persistency. It uses 
+# /cfg/pcm/tr181-xpon. Remove the folder /etc/config/tr181-xpon if it exists.
+persistency_migration_cleanup(){
+    if [ -d /etc/config/tr181-xpon ]; then
+        rm -rf /etc/config/tr181-xpon
+    fi
 }
 
 case $1 in
-    start|boot)
-        # tr181-xpon no longer uses /etc/config/tr181-xpon for persistency. It
-        # uses /cfg/pcm/tr181-xpon. Remove the folder /etc/config/tr181-xpon if
-        # it exists.
-        if [ -d /etc/config/tr181-xpon ]; then
-            rm -rf /etc/config/tr181-xpon
-        fi
-        tr181_mapping &
-        ${name} -D
+    boot)
+        persistency_migration_cleanup
+        tr181_mapping_register &
+        process_boot ${name} -D
         ;;
-    stop|shutdown)
-        if [ -f /var/run/${name}.pid ]; then
-            kill "$(cat /var/run/${name}.pid)"
-        else
-            killall ${name}
-        fi
-        ubus call ProxyManager unregister "{'proxy' : '$proxypath','real' : '$realpath'}"
+    start)
+        persistency_migration_cleanup
+        tr181_mapping_register &
+        process_start ${name} -D
         ;;
-    debuginfo|d)
-        # ba-cli does not yet handle protected
-        if [ -e /var/run/ubus/ubus.sock ] || [ -e /var/run/ubus.sock ]; then
-            ubus-cli "protected; XPON.?"
-        else
-            ba-cli "XPON.?"
-        fi
-        if [ -x /usr/lib/amx/tr181-xpon/modules/debuginfo_vendor ]; then
-            /usr/lib/amx/tr181-xpon/modules/debuginfo_vendor
-        fi
+    stop)
+        process_stop ${name}
+        device_proxy_unregister
+        ;;
+    shutdown)
+        process_shutdown ${name}
+        device_proxy_unregister
         ;;
     restart)
         $0 stop
-        sleep 1
         $0 start
+        ;;
+    debuginfo)
+        process_debug_info ${datamodel_root}
         ;;
     *)
         echo "Usage : $0 [start|boot|stop|shutdown|debuginfo|restart]"
