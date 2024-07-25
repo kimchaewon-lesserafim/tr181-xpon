@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.4 - 2024-07-25(14:04:51 +0000)
+
+### Fixes
+
+- tr181-xpon: general protection fault in libc.so while stopping the service
+
 ## Release v1.4.3 - 2024-07-23(07:59:02 +0000)
 
 ### Fixes
