@@ -76,6 +76,7 @@
 
 /* Own headers */
 #include "data_model.h"    /* dm_get_vendor_module() */
+#include "pon_ctrl.h"      /* pon_ctrl_clean_up_all() */
 #include "pon_stat.h"      /* dm_instance_added() */
 #include "pon_cfg.h"       /* pon_cfg_get_param_value() */
 #include "xpon_trace.h"
@@ -340,6 +341,17 @@ const char* mod_get_vendor_module_loaded(void) {
 void mod_module_mgmt_cleanup(void) {
 
     if(s_module_so) {
+#ifdef MUSL_BASED_TOOLCHAIN
+        /*
+         * Ask vendor module to clean up all its resources.
+         *
+         * amxm_so_close() calls dlclose(). This should call the destructor(s)
+         * of the vendor module. Under musl dlclose() is a no-op, and
+         * destructors only run on exit. Therefore ask the vendor module
+         * explicitly to clean up all its resources.
+         */
+        pon_ctrl_clean_up_all();
+#endif
         if(amxm_so_close(&s_module_so)) {
             SAH_TRACEZ_ERROR(ME, "Failed to close module");
         }

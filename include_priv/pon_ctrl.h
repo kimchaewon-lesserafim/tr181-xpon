@@ -83,5 +83,6 @@ int pon_ctrl_get_object_content(const char* const path, uint32_t index, amxc_var
 int pon_ctrl_get_param_values(const char* const path, const char* const names, amxc_var_t* ret);
 void pon_ctrl_handle_file_descriptor(int fd);
 void pon_ctrl_set_password(const char* const ani_path, const char* const password, bool hex);
+void pon_ctrl_clean_up_all(void);
 
 #endif

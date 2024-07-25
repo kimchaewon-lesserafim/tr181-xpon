@@ -43,6 +43,10 @@ else
 $(error CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS is not defined)
 endif
 
+ifneq (,$(findstring musl,$(CC)))
+CFLAGS += -DMUSL_BASED_TOOLCHAIN
+endif
+
 # Uncomment next CFLAGS line to have extra logging to stdout
 #CFLAGS += -D_DEBUG_
 

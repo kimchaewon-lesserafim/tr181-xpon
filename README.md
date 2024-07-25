@@ -150,15 +150,16 @@ Example: the vendor module can request whether it should use a VEIP or PPTP Ethe
 The vendor module must register the `pon_ctrl` namespace with the following functions when it's loaded. The table indicates for each function if it is mandatory or not:
 
 
-| Function name                | Mandatory  |
-| :--------------------------- | :--------- |
-| `set_max_nr_of_onus`         | Yes        |
-| `set_enable`                 | Yes        |
-| `get_list_of_instances`      | Yes        |
-| `get_object_content`         | Yes        |
-| `get_param_values`           | Yes        |
-| `set_password`               | No         |
-| `handle_file_descriptor`     | No         |
+| Function name                | Mandatory                 |
+| :--------------------------- | :------------------------ |
+| `set_max_nr_of_onus`         | Yes                       |
+| `set_enable`                 | Yes                       |
+| `get_list_of_instances`      | Yes                       |
+| `get_object_content`         | Yes                       |
+| `get_param_values`           | Yes                       |
+| `set_password`               | No                        |
+| `handle_file_descriptor`     | No                        |
+| `clean_up_all`               | Yes for systems with musl |
 
 
 #### set\_password()
@@ -174,6 +175,12 @@ A vendor module can call `watch_file_descriptor_start()` to instruct `tr181-xpon
 A vendor module which calls `watch_file_descriptor_start()` must implement `handle_file_descriptor()`.
 
 A vendor module which does not call `watch_file_descriptor_start()` does not have to implement `handle_file_descriptor()` (as `tr181-xpon` will never call it).
+
+#### clean\_up\_all()
+
+`tr181-xpon` unloads the vendor module upon stopping with the function call `amxm_so_close()`. This function in turn calls `dlclose()`. In theory this should call all destructors of that library. And that is what happens on systems with glibc. But on systems with musl as C library, `dlclose()` is a no-op, and destructors only run on exit. Vendor modules usually have one destructor which calls cleanup functions to clean up its resources. The desired behavior is that the vendor module calls those cleanup functions upon `dlclose()` before `tr181-xpon` and `amxrt` clean up all their resources. Therefore `tr181-xpon` calls `clean_up_all()` on systems with musl just before it calls `amxm_so_close()` to unload the vendor module. Then a system with musl behaves almost the same as a system with glibc: the vendor module cleans up its resources around the same time in both systems: just before or when `tr181-xpon` calls `amxm_so_close()`.
+
+When the system with musl calls the destructor of the vendor module when `tr181-xpon` exits, the destructor has no work to do: the vendor module already cleaned up all resources.
 
 ## Startup behavior
 

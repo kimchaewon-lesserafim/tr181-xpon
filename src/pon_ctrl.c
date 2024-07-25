@@ -81,6 +81,7 @@ static const char* const GET_OBJECT_CONTENT = "get_object_content";
 static const char* const GET_PARAM_VALUES = "get_param_values";
 static const char* const HANDLE_FILE_DESCRIPTOR = "handle_file_descriptor";
 static const char* const SET_PASSWORD = "set_password";
+static const char* const CLEAN_UP_ALL = "clean_up_all";
 
 static int call_pon_ctrl_function_common(const char* const func_name,
                                          amxc_var_t* args,
@@ -305,6 +306,17 @@ void pon_ctrl_set_password(const char* const ani_path,
 
     SAH_TRACEZ_DEBUG(ME, "ani_path='%s' password='%s' hex=%d", ani_path, password, hex);
     call_pon_ctrl_function_common(SET_PASSWORD, &args, NULL);
+    amxc_var_clean(&args);
+}
+
+/**
+ * Ask vendor module to clean up all its resources.
+ */
+void pon_ctrl_clean_up_all(void) {
+
+    amxc_var_t args;
+    amxc_var_init(&args);
+    call_pon_ctrl_function_common(CLEAN_UP_ALL, &args, NULL);
     amxc_var_clean(&args);
 }
 
