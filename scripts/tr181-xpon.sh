@@ -33,8 +33,11 @@ case $1 in
         $0 stop
         $0 start
         ;;
-    debuginfo)
+    debuginfo|d)
         process_debug_info ${datamodel_root}
+        if [ -x /usr/lib/amx/tr181-xpon/modules/debuginfo_vendor ]; then
+            /usr/lib/amx/tr181-xpon/modules/debuginfo_vendor
+        fi
         ;;
     *)
         echo "Usage : $0 [start|boot|stop|shutdown|debuginfo|restart]"
