@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.6 - 2024-10-10(12:07:36 +0000)
+
+### Fixes
+
+- tr181-xpon no longer dumps vendor specific info
+
 ## Release v1.4.5 - 2024-07-29(14:03:57 +0000)
 
 ### Other
