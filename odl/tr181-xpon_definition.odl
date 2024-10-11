@@ -201,6 +201,8 @@ include "tr181-xpon_EthernetUNI.odl";
 include "tr181-xpon_ANI.odl";
 
 %populate {
+    on event "app:start" call xpon_mngr_app_start;
+
     on event "dm:object-changed" call onu_enable_changed
         filter 'path matches "XPON\.ONU\.[0-9]+\.$" &&
                 contains("parameters.Enable")';

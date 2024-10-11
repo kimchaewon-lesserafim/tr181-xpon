@@ -114,7 +114,6 @@ int _xpon_mngr_main(int reason,
         if(!dm_info_init()) {
             return -1;
         }
-        persistency_init();
         rth_init();
         if(!mod_module_mgmt_init(&module_error)) {
             if(module_error) {
@@ -148,3 +147,29 @@ int _xpon_mngr_main(int reason,
 
     return rc;
 }
+
+/**
+ * Handle the app:start event.
+ *
+ * amxrt sends the event after calling all the entry points and before starting
+ * the event loop.
+ *
+ * amxrt calls all entry points at startup. amxrt adds an entry point related to
+ * save/restore to the list of entry points upon startup, and it's the last
+ * element in the list of entry points.
+ *
+ * This function specifically calls persistency_init(). That function among
+ * others checks if the folder tr181-xpon uses for persistence exists. amxrt
+ * creates the folder at startup. The entry point related to save/restore
+ * creates that folder. When amxrt sends the app:start event, the folder should
+ * exist.
+ */
+void _xpon_mngr_app_start(UNUSED const char* const sig_name,
+                          UNUSED const amxc_var_t* const data,
+                          UNUSED void* const priv) {
+
+    SAH_TRACEZ_INFO(ME, "called");
+    persistency_init();
+}
+
+
