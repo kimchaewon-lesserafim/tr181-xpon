@@ -87,12 +87,13 @@
 #include "pon_ctrl.h"         /* pon_ctrl_get_param_values() */
 #include "utils_time.h"       /* time_get_system_uptime() */
 #include "xpon_trace.h"
+#include "dm_info.h"
 
 /**
  * Do not ask vendor module for param value if this setting is true.
  *
  * When deleting a Transceiver instance, the custom read handler
- * _read_trx_param() is called many times for the parameters RxPower, TxPower,
+ * _read_param() is called many times for the parameters RxPower, TxPower,
  * etc. This seems not ok. It does not make sense to query the parameters
  * of an instance being deleted. See:
  *
@@ -111,7 +112,7 @@
  *
  * The plugin sets s_ignore_param_reads to true for each instance it deletes,
  * not only for Transceiver instances. This makes the code more future proof. We
- * might reuse _read_trx_param() in the future for the volatile parameters of
+ * might reuse _read_param() in the future for the volatile parameters of
  * other template objects.
  */
 static bool s_ignore_param_reads = false;
@@ -153,13 +154,8 @@ exit:
  *
  * The Ambiorix framework calls this function every time a parameter is read
  * which has this function as custom read handler.
- *
- * The function has 'trx' in its name because for now it's only used to query
- * the values of the volatile params of an XPON.ONU.{i}.ANI.1.Transceiver.{i}
- * instance. But the function is generic in the sense that it can be used for
- * other parameters (of other objects) in the future.
  */
-amxd_status_t _read_trx_param(amxd_object_t* object,
+amxd_status_t _read_param(amxd_object_t* object,
                               amxd_param_t* param,
                               amxd_action_t reason,
                               const amxc_var_t* const args,
@@ -197,6 +193,8 @@ amxd_status_t _read_trx_param(amxd_object_t* object,
 
     char* path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "path is NULL");
+    const object_id_t obj_id = dm_get_object_id(path);
+    when_true(obj_id == obj_id_unknown, exit);
 
     SAH_TRACEZ_DEBUG(ME, "path=%s param=%s", path, param_name);
 
@@ -209,7 +207,7 @@ amxd_status_t _read_trx_param(amxd_object_t* object,
     }
 
 #ifdef _DEBUG_
-    printf("tr181-xpon: read_trx_param():\n");
+    printf("tr181-xpon: read_param():\n");
     amxc_var_dump(&ret, STDOUT_FILENO);
 #endif
 
