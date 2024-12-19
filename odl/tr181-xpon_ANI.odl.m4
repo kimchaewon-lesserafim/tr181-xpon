@@ -330,42 +330,78 @@
                     PHY PM.
                 */
                 object PHY {
-                    %read-only uint64 CorrectedFECBytes;
-                    %read-only uint64 CorrectedFECCodewords;
-                    %read-only uint64 UncorrectableFECCodewords;
-                    %read-only uint64 TotalFECCodewords;
-                    %read-only uint32 PSBdHECErrorCount;
-                    %read-only uint32 HeaderHECErrorCount;
-                    %read-only uint32 UnknownProfile;
+                    %read-only %volatile uint64 CorrectedFECBytes {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 CorrectedFECCodewords {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 UncorrectableFECCodewords {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 TotalFECCodewords {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint32 PSBdHECErrorCount {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint32 HeaderHECErrorCount {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint32 UnknownProfile {
+                        on action read call read_param;
+                    }
                 }
 
                 /**
                     (X)GEM PM.
                 */
                 object GEM {
-                    %read-only uint64 FramesSent;
-                    %read-only uint64 FramesReceived;
-                    %read-only uint32 FrameHeaderHECErrors;
-                    %read-only uint32 KeyErrors;
+                    %read-only %volatile uint64 FramesSent {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 FramesReceived {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint32 FrameHeaderHECErrors {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint32 KeyErrors {
+                        on action read call read_param;
+                    }
                 }
 
                 /**
                     PLOAM PM.
                 */
                 object PLOAM {
-                    %read-only uint32 MICErrors;
-                    %read-only uint64 DownstreamMessageCount;
-                    %read-only uint64 RangingTime;
-                    %read-only uint64 UpstreamMessageCount;
+                    %read-only %volatile uint32 MICErrors {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 DownstreamMessageCount {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 RangingTime {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 UpstreamMessageCount {
+                        on action read call read_param;
+                    }
                 }
 
                 /**
                     OMCI PM.
                 */
                 object OMCI {
-                    %read-only uint64 BaselineMessagesReceived;
-                    %read-only uint64 ExtendedMessagesReceived;
-                    %read-only uint32 MICErrors;
+                    %read-only %volatile uint64 BaselineMessagesReceived {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint64 ExtendedMessagesReceived {
+                        on action read call read_param;
+                    }
+                    %read-only %volatile uint32 MICErrors {
+                        on action read call read_param;
+                    }
                 }
             }
 
@@ -420,8 +456,12 @@
                         Performance monitoring (PM) counters for this (X)GEM port.
                     */
                     object PM {
-                        %read-only uint64 FramesSent;
-                        %read-only uint64 FramesReceived;
+                        %read-only %volatile uint64 FramesSent {
+                            on action read call read_param;
+                        }
+                        %read-only %volatile uint64 FramesReceived {
+                            on action read call read_param;
+                        }
                     }
                 }
             }
@@ -554,22 +594,22 @@
 
             // Measured RX power in 0.1 dBm.
             %read-only %volatile int32 RxPower {
-                on action read call read_trx_param;
+                on action read call read_param;
             }
 
             // Measured TX power in 0.1 dBm.
             %read-only %volatile int32 TxPower {
-                on action read call read_trx_param;
+                on action read call read_param;
             }
 
             // Measured supply voltage in mV.
             %read-only %volatile uint32 Voltage {
-                on action read call read_trx_param;
+                on action read call read_param;
             }
 
             // Measured bias current in µA.
             %read-only %volatile uint32 Bias {
-                on action read call read_trx_param;
+                on action read call read_param;
             }
 
             /**
@@ -579,7 +619,7 @@
                 reading has not been obtained.
             */
             %read-only %volatile int32 Temperature {
-                on action read call read_trx_param;
+                on action read call read_param;
                 on action validate call check_minimum -274;
             }
         }

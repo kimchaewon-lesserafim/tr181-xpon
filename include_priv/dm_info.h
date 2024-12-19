@@ -87,6 +87,11 @@ typedef enum _xpon_object_id {
     obj_id_ani_tc_authentication,
     obj_id_ani_tc_performance_thresholds,
     obj_id_ani_tc_alarms,
+    obj_id_ani_tc_pm_omci,
+    obj_id_ani_tc_pm_phy,
+    obj_id_ani_tc_pm_gem,
+    obj_id_ani_tc_pm_ploam,
+    obj_id_ani_tc_gem_port_pm,
     obj_id_nbr,
     obj_id_unknown = obj_id_nbr
 } object_id_t;
