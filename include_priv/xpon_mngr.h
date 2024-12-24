@@ -60,8 +60,8 @@
 **
 ****************************************************************************/
 
-#ifndef __dm_xpon_mngr_h__
-#define __dm_xpon_mngr_h__
+#ifndef __xpon_mngr_h__
+#define __xpon_mngr_h__
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h> /* PRIVATE */
@@ -71,7 +71,7 @@
 #include <amxd/amxd_dm.h> /* amxd_dm_t */
 #include <amxo/amxo.h>    /* amxo_parser_t */
 
-amxd_dm_t * PRIVATE xpon_mngr_get_dm(void);
+amxd_dm_t* PRIVATE xpon_mngr_get_dm(void);
 amxo_parser_t* PRIVATE xpon_mngr_get_parser(void);
 
 #endif

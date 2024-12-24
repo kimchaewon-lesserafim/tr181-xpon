@@ -109,7 +109,7 @@
 #include <amxp/amxp_dir.h>    /* amxp_dir_is_directory() */
 
 /* Own headers */
-#include "dm_xpon_mngr.h"
+#include "xpon_mngr.h"          /* xpon_mngr_get_parser() */
 #include "file_utils.h"         /* write_file() */
 #include "password_constants.h" /* MAX_PASSWORD_LEN_PLUS_ONE */
 #include "xpon_trace.h"

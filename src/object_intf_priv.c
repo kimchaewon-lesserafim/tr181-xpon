@@ -80,7 +80,7 @@
 #include <amxd/amxd_object_hierarchy.h> /* amxd_object_get_instance() */
 
 /* Own headers */
-#include "dm_xpon_mngr.h"               /* xpon_mngr_get_dm() */
+#include "xpon_mngr.h"                  /* xpon_mngr_get_dm() */
 #include "utils_time.h"                 /* time_get_system_uptime() */
 #include "xpon_trace.h"
 

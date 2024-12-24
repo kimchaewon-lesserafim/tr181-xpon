@@ -84,7 +84,7 @@
 #include "ani.h"            /* ani_append_tc_authentication() */
 #include "dm_actions.h"     /* dm_actions_set_ignore_param_reads() */
 #include "dm_info.h"
-#include "dm_xpon_mngr.h"   /* xpon_mngr_get_dm() */
+#include "xpon_mngr.h"      /* xpon_mngr_get_dm() */
 #include "onu_priv.h"       /* onu_priv_attach_private_data() */
 #include "persistency.h"
 #include "password.h"

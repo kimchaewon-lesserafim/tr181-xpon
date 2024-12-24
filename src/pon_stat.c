@@ -78,7 +78,7 @@
 
 /* Own headers */
 #include "data_model.h"   /* dm_add_instance() */
-#include "dm_xpon_mngr.h" /* xpon_mngr_get_parser() */
+#include "xpon_mngr.h"    /* xpon_mngr_get_parser() */
 #include "pon_ctrl.h"     /* handle_file_descriptor() */
 #include "xpon_trace.h"
 

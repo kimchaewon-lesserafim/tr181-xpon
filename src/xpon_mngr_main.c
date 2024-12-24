@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #include "dm_info.h"             /* dm_info_init() */
-#include "dm_xpon_mngr.h"
+#include "xpon_mngr.h"
 #include "module_mgmt.h"         /* mod_module_mgmt_init() */
 #include "persistency.h"         /* persistency_init() */
 #include "pon_ctrl.h"            /* pon_ctrl_init() */
