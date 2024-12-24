@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.8 - 2024-12-24(15:01:21 +0000)
+
+### Other
+
+- tr181-xpon: add first unit test
+
 ## Release v1.4.7 - 2024-10-11(15:57:08 +0000)
 
 ### Fixes
