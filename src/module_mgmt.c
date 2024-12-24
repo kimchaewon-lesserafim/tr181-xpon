@@ -84,7 +84,11 @@
 #define MOD_PON_STAT "pon_stat"
 #define MOD_PON_CFG "pon_cfg"
 
+#ifdef UNIT_TEST
+static const char* const MODULES_PATH = "/tmp/";
+#else
 static const char* const MODULES_PATH = "/usr/lib/amx/tr181-xpon/modules/";
+#endif
 
 static amxm_module_t* s_pon_stat_module = NULL;
 static amxm_module_t* s_pon_cfg_module = NULL;

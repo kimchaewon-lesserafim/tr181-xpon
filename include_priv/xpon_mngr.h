@@ -66,10 +66,14 @@
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h> /* PRIVATE */
 
-#include <amxp/amxp.h>
+#include <amxp/amxp_signal.h> /* to satisfy amxd_dm.h */
+#include <amxd/amxd_dm.h>     /* amxd_dm_t */
+#include <amxo/amxo_types.h>  /* amxo_parser_t */
 
-#include <amxd/amxd_dm.h> /* amxd_dm_t */
-#include <amxo/amxo.h>    /* amxo_parser_t */
+int _xpon_mngr_main(int reason,
+                    amxd_dm_t* dm,
+                    amxo_parser_t* parser);
+
 
 amxd_dm_t* PRIVATE xpon_mngr_get_dm(void);
 amxo_parser_t* PRIVATE xpon_mngr_get_parser(void);

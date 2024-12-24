@@ -61,12 +61,12 @@
 ****************************************************************************/
 
 #include "dm_info.h"             /* dm_info_init() */
-#include "xpon_mngr.h"
 #include "module_mgmt.h"         /* mod_module_mgmt_init() */
 #include "persistency.h"         /* persistency_init() */
 #include "pon_ctrl.h"            /* pon_ctrl_init() */
 #include "populate_dm_startup.h" /* pplt_dm_init() */
 #include "restore_to_hal.h"      /* rth_init() */
+#include "xpon_mngr.h"           /* _xpon_mngr_main() */
 #include "xpon_trace.h"
 
 typedef struct _xpon_mngr {
@@ -76,10 +76,6 @@ typedef struct _xpon_mngr {
 
 
 static xpon_mngr_t s_app;
-
-int _xpon_mngr_main(int reason,
-                    amxd_dm_t* dm,
-                    amxo_parser_t* parser);
 
 amxd_dm_t* PRIVATE xpon_mngr_get_dm(void) {
     return s_app.dm;
@@ -133,6 +129,7 @@ int _xpon_mngr_main(int reason,
         success = true;
         rc = 0;
         break;
+
     case 1:     // STOP
         do_cleanup();
         s_app.dm = NULL;
@@ -140,7 +137,14 @@ int _xpon_mngr_main(int reason,
         success = true;
         rc = 0;
         break;
+
+    default:
+        /* We should never end up here. Just make it a no-op. */
+        success = true;
+        rc = 0;
+        break;
     }
+
     if(!success) {
         do_cleanup();
     }
