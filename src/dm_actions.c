@@ -163,6 +163,9 @@ amxd_status_t _read_param(amxd_object_t* object,
                           void* priv) {
 
     amxd_status_t rv = amxd_status_unknown_error;
+    char* path = NULL;
+    amxc_var_t ret;
+    amxc_var_init(&ret);
 
     SAH_TRACEZ_DEBUG2(ME, "called");
 
@@ -191,19 +194,16 @@ amxd_status_t _read_param(amxd_object_t* object,
     const char* const param_name = amxd_param_get_name(param);
     when_null_trace(param_name, exit, ERROR, "param_name is NULL");
 
-    char* path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+    path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "path is NULL");
     const object_id_t obj_id = dm_get_object_id(path);
     when_true(obj_id == obj_id_unknown, exit);
 
     SAH_TRACEZ_DEBUG(ME, "path=%s param=%s", path, param_name);
 
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-
     if(pon_ctrl_get_param_values(path, param_name, &ret) != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to query %s.%s", path, param_name);
-        goto exit_cleanup;
+        goto exit;
     }
 
 #ifdef _DEBUG_
@@ -213,16 +213,17 @@ amxd_status_t _read_param(amxd_object_t* object,
 
     /* Extract the parameter value from 'ret' and assign it to 'retval'. */
     if(!process_param_value(param_name, &ret, retval)) {
-        goto exit_cleanup;
+        goto exit;
     }
 
     rv = 0;
 
-exit_cleanup:
-    free(path);
+exit:
+    if (path) {
+        free(path);
+    }
     amxc_var_clean(&ret);
 
-exit:
     return rv;
 }
 
