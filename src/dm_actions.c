@@ -197,9 +197,23 @@ amxd_status_t _read_param(amxd_object_t* object,
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "path is NULL");
     const object_id_t obj_id = dm_get_object_id(path);
-    when_true(obj_id == obj_id_unknown, exit);
+    when_true_trace(obj_id == obj_id_unknown, exit, ERROR,
+                    "path=%s: unknown object", path);
 
     SAH_TRACEZ_DEBUG(ME, "path=%s param=%s", path, param_name);
+
+#if !defined(SUPPORT_PM_OBJECTS)
+    /* Do not query the parameters of the PM objects */
+    if((obj_id_ani_tc_pm_omci == obj_id) ||
+       (obj_id_ani_tc_pm_phy == obj_id) ||
+       (obj_id_ani_tc_pm_gem == obj_id) ||
+       (obj_id_ani_tc_pm_ploam == obj_id) ||
+       (obj_id_ani_tc_gem_port_pm == obj_id)) {
+        SAH_TRACEZ_DEBUG(ME, "%s: this PM object is not supported", path);
+        rv = 0; /* success */
+        goto exit;
+    }
+#endif
 
     if(pon_ctrl_get_param_values(path, param_name, &ret) != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to query %s.%s", path, param_name);
@@ -219,7 +233,7 @@ amxd_status_t _read_param(amxd_object_t* object,
     rv = 0;
 
 exit:
-    if (path) {
+    if(path) {
         free(path);
     }
     amxc_var_clean(&ret);

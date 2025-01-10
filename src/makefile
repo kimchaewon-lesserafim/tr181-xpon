@@ -43,6 +43,10 @@ else
 $(error CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS is not defined)
 endif
 
+ifneq ($(CONFIG_SAH_AMX_TR181_XPON_SUPPORT_PM_OBJECTS),)
+CFLAGS += -DSUPPORT_PM_OBJECTS
+endif
+
 ifneq (,$(findstring musl,$(CC)))
 CFLAGS += -DMUSL_BASED_TOOLCHAIN
 endif
