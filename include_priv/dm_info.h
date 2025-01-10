@@ -115,7 +115,11 @@ typedef struct _param_info {
  * - key_max_value: if the key referred to by 'key_name' is an uint32, this
  *     field indicates its max value.
  * - singletons: string of comma-separated strings identifying the children
- *     which are singletons.
+ *     which are singletons. This member is only used in populate_dm_startup.c
+ *     to query the content of the children of an object. But tr181-xpon
+ *     should not query the content of Performance Monitoring (PM) objects:
+ *     if someone queries them in the XPON DM afterwards, tr181-xpon will call
+ *     _read_param(). Therefore do not include PM objects in this list.
  * - templates: string of comma-separated strings identifying the children
  *     which are templates.
  * - params: pointer to array with info about the params of this object.
