@@ -112,6 +112,7 @@
         */
         %read-only object ONU[] {
             counted with ONUNumberOfEntries;
+            on action destroy call onu_destroyed;
 
             /**
                 Enables or disables this ONU. If disabled, the ONU should
