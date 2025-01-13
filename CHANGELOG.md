@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.9 - 2025-01-13(09:34:37 +0000)
+
+### New
+
+- [PON] Add support for PM objects
+- tr181-xpon: missing support for Performance Monitor Counter Object
+
+### Other
+
+- adapt synt to prpl-foundation
+
 ## Release v1.4.8 - 2024-12-24(15:01:21 +0000)
 
 ### Other
