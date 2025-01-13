@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.4.10 - 2025-01-13(11:39:02 +0000)
+
+### Fixes
+
+- Delete private data attached to an ONU when deleting the ONU
+
 ## Release v1.4.9 - 2025-01-13(09:34:37 +0000)
 
 ### New
