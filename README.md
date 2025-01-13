@@ -264,11 +264,19 @@ For a multi-managed ONU it must be possible to select the IF to the non-OMCI man
 A vendor module can call `pon_cfg_get_param_value()` to get the value of that parameter. The vendor PON/OMCI stack should offer a way to configure this selection. Then the vendor module can do this selection depending on the value of `UsePPTPEthernetUNIasIFtoNonOmciDomain`.
 
 
-## Howto test in a docker container
+## Tests
 
-Follow instructions on [Ambiorix getting started](https://gitlab.com/prpl-foundation/components/ambiorix/tutorials/getting-started) to create a container, and build and install the Ambiorix framework.
+### General
 
-Also compile and install `mod_sahtrace`. Clone the repo somewhere in the folder shared between the host and the container:
+This component has unit tests, and it's also possible to test the component interactively. Both require an Ambiorix docker container. Follow instructions on [Ambiorix getting started](https://gitlab.com/prpl-foundation/components/ambiorix/tutorials/getting-started) to set up such a development environment.
+
+In addition, install `mod-sahtrace`:
+
+```
+apt install mod-sahtrace
+```
+
+You can also build and install `mod-sahtrace` manually: clone the repo somewhere in the folder shared between the host and the container:
 
 ```
 git clone git@gitlab.com:prpl-foundation/components/core/modules/mod_sahtrace.git
@@ -282,7 +290,41 @@ make
 sudo -E make install
 ```
 
-For some vendor modules `mod_dmstats` is required. Clone the repo somewhere in the folder shared between the host and the container:
+### Unit tests
+
+This component has a limited set of unit tests. You can run the tests by running following command in an Ambiorix container:
+
+```
+make test
+```
+
+The command prints test and coverage results to the terminal. You can use a browser to access the coverage report: it's in `output/x86_64-linux-gnu/coverage/report/index.html`.
+
+
+### Interactively
+
+Check out `tr181-xpon` and a PON vendor module somewhere in the workspace shared between the container and the host. Choose a vendor module which can be tested in a container.
+
+Because the container does not install netmodel, remove all netmodel related code rom `odl/tr181-xpon.odl.m4`.
+
+If you want to run `tr181-xpon` with more logging, set the trace level of the zones `xpon` and `module` in `odl/tr181-xpon.odl` to 500:
+
+```
+    trace-zones = {
+        "xpon" = 500,
+        "module" = 500
+    };
+```
+
+:warning: Avoid committing `odl/tr181-xpon.odl.m4` with those changes.
+
+All next steps must be done in the container. Compilation can be done in a shell without root permissions. The other steps must be done in a shell with root permissions.
+
+In the container, compile and install `tr181-xpon` and the vendor module: in the top level folder of each, run `make` and `sudo -E make install`.
+
+Ensure the folder with the vendor modules, `/usr/lib/amx/tr181-xpon/modules`, has only 1 vendor module: `tr181-xpon` will load the single vendor module from that folder.
+
+If you want `tr181-xpon` to query the statistics with `mod_dmstats`, clone the repo somewhere in the folder shared between the host and the container:
 
 ```
 git clone git@gitlab.com:prpl-foundation/components/core/modules/mod_dmstats.git
@@ -300,35 +342,6 @@ Make sure that the following config variable is defined at the end in `makefile.
 ```
 CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS=y
 ```
-
-
-Check out `tr181-xpon` and a PON vendor module somewhere in the workspace shared between the container and the host. Choose a vendor module which can be tested in a container.
-
-Because the container does not install netmodel, remove following lines from `odl/tr181-xpon.odl[.m4]`:
-
-```
-requires "NetModel.";
-import "mod-netmodel.so" as "${mod_name}";
-    entry-point mod_nm.mod_netmodel_main;
-```
-
-If you want to run `tr181-xpon` with more logging, set the trace level of the zones `xpon` and `module` in `odl/tr181-xpon.odl` to 500:
-
-```
-    trace-zones = {
-        "xpon" = 500,
-        "module" = 500,
-        "nm_populate" = 200
-    };
-```
-
-:warning: Avoid committing `odl/tr181-xpon.odl` with those changes.
-
-All next steps must be done in the container. Compilation can be done in a shell without root permissions. The other steps must be done in a shell with root permissions.
-
-In the container, compile and install `tr181-xpon` and the vendor module: in the top level folder of each, run `make` and `sudo -E make install`.
-
-Ensure the folder with the vendor modules, `/usr/lib/amx/tr181-xpon/modules`, has only 1 vendor module: `tr181-xpon` will load the single vendor module from that folder.
 
 In a shell with root permissions, run following commands:
 
