@@ -60,23 +60,12 @@
 **
 ****************************************************************************/
 
-/**
- * @file dm_events.c
- *
- * Handles functions called by the Ambiorix framework upon certain events
- * triggered by changes to the XPON DM.
- *
- * The file odl/tr181-xpon_definition.odl specifies which functions the Ambiorix
- * framework should call upon certain events. E.g., the file specifies that
- * Ambiorix should call the function
- * - onu_enable_changed() or
- * - ani_enable_changed()
- * if the Enable parameter of an XPON.ONU or XPON.ONU.x.ANI instance is changed
- * respectively.
- */
+/* Related header */
+#include "dm_events.h"
 
 /* System headers */
-#include <amxc/amxc.h>        /* amxc_var_t */
+
+/* Other libraries' headers */
 #include <amxc/amxc_macros.h> /* UNUSED */
 
 /* Own headers */
@@ -146,6 +135,29 @@ exit:
     return;
 }
 
+/**
+ * Handle the app:start event.
+ *
+ * amxrt sends the event after calling all the entry points and before starting
+ * the event loop.
+ *
+ * amxrt calls all entry points at startup. amxrt adds an entry point related to
+ * save/restore to the list of entry points upon startup, and it's the last
+ * element in the list of entry points.
+ *
+ * This function specifically calls persistency_init(). That function among
+ * others checks if the folder tr181-xpon uses for persistence exists. amxrt
+ * creates the folder at startup. The entry point related to save/restore
+ * creates that folder. When amxrt sends the app:start event, the folder should
+ * exist.
+ */
+void _xpon_mngr_app_start(UNUSED const char* const sig_name,
+                          UNUSED const amxc_var_t* const data,
+                          UNUSED void* const priv) {
+
+    SAH_TRACEZ_INFO(ME, "called");
+    persistency_init();
+}
 
 /**
  * The Enable param of an XPON.ONU instance changed value.

@@ -152,19 +152,35 @@ static void init_dm_action_info(dm_action_info_t* const info) {
  */
 static amxd_object_t* dm_get_xpon_object(void) {
 
+    amxd_object_t* xpon = NULL;
+
     amxd_dm_t* const dm = xpon_mngr_get_dm();
-    if(!dm) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get DM");
-        return NULL;
-    }
+    when_null_trace(dm, exit, ERROR, "Failed to get DM");
 
+    xpon = amxd_dm_get_object(dm, "XPON");
+    when_null_trace(xpon, exit, ERROR, "Failed to get XPON object");
 
-    amxd_object_t* xpon = amxd_dm_get_object(dm, "XPON");
-    if(!xpon) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get XPON object");
-        return NULL;
-    }
+exit:
     return xpon;
+}
+
+/**
+ * Initialize the dm_mgmt part.
+ *
+ * The function only does a sanity check: it checks if it can access the XPON
+ * object.
+ *
+ * The plugin must call this function once at startup.
+ *
+ * @return true on success, else false
+ */
+bool dm_mgmt_init(void) {
+    bool rv = false;
+    const amxd_object_t* const xpon = dm_get_xpon_object();
+    when_null(xpon, exit);
+    rv = true;
+exit:
+    return rv;
 }
 
 /**

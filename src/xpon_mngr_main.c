@@ -60,9 +60,10 @@
 **
 ****************************************************************************/
 
+#include "data_model.h"          /* dm_mgmt_init() */
 #include "dm_info.h"             /* dm_info_init() */
 #include "module_mgmt.h"         /* mod_module_mgmt_init() */
-#include "persistency.h"         /* persistency_init() */
+#include "persistency.h"         /* persistency_cleanup() */
 #include "pon_ctrl.h"            /* pon_ctrl_init() */
 #include "populate_dm_startup.h" /* pplt_dm_init() */
 #include "restore_to_hal.h"      /* rth_init() */
@@ -101,15 +102,20 @@ int _xpon_mngr_main(int reason,
     bool success = false;
     int rc = 1; /* error */
     bool module_error = false;
+    bool rv;
 
     switch(reason) {
-    case 0:     // START
+
+    case AMXO_START:
         s_app.dm = dm;
         s_app.parser = parser;
 
-        if(!dm_info_init()) {
-            return -1;
-        }
+        rv = dm_mgmt_init();
+        when_false(rv, exit);
+
+        rv = dm_info_init();
+        when_false(rv, exit);
+
         rth_init();
         if(!mod_module_mgmt_init(&module_error)) {
             if(module_error) {
@@ -123,14 +129,15 @@ int _xpon_mngr_main(int reason,
             break;
         }
         pon_ctrl_init();
-        if(!pplt_dm_init()) {
-            break;
-        }
+
+        rv = pplt_dm_init();
+        when_false(rv, exit);
+
         success = true;
         rc = 0;
         break;
 
-    case 1:     // STOP
+    case AMXO_STOP:
         do_cleanup();
         s_app.dm = NULL;
         s_app.parser = NULL;
@@ -145,35 +152,12 @@ int _xpon_mngr_main(int reason,
         break;
     }
 
+exit:
     if(!success) {
         do_cleanup();
     }
 
     return rc;
-}
-
-/**
- * Handle the app:start event.
- *
- * amxrt sends the event after calling all the entry points and before starting
- * the event loop.
- *
- * amxrt calls all entry points at startup. amxrt adds an entry point related to
- * save/restore to the list of entry points upon startup, and it's the last
- * element in the list of entry points.
- *
- * This function specifically calls persistency_init(). That function among
- * others checks if the folder tr181-xpon uses for persistence exists. amxrt
- * creates the folder at startup. The entry point related to save/restore
- * creates that folder. When amxrt sends the app:start event, the folder should
- * exist.
- */
-void _xpon_mngr_app_start(UNUSED const char* const sig_name,
-                          UNUSED const amxc_var_t* const data,
-                          UNUSED void* const priv) {
-
-    SAH_TRACEZ_INFO(ME, "called");
-    persistency_init();
 }
 
 
