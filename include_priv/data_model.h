@@ -79,6 +79,7 @@
 /* Own headers */
 #include "pon_mode.h" /* pon_mode_t */
 
+bool dm_mgmt_init(void);
 void dm_set_vendor_module(const char* name);
 void dm_set_module_error(void);
 

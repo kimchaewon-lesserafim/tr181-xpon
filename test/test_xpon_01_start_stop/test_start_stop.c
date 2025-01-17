@@ -64,7 +64,9 @@
 
 #include <debug/sahtrace.h>
 
-#include "xpon_mngr.h" /* _xpon_mngr_main() */
+#include "dm_actions.h" /* _read_param() */
+#include "dm_events.h"  /* _onu_enable_changed() */
+#include "xpon_mngr.h"  /* _xpon_mngr_main() */
 #include "test_start_stop.h"
 
 
@@ -73,8 +75,7 @@ static amxo_parser_t parser;
 
 int test_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
-    /* TODO load odl files */
-    //const char* const definition_file = "../../odl/tr181-xpon_definition.odl";
+    const char* const definition_file = "../../odl/tr181-xpon_definition.odl";
 
     sahTraceOpen("mytest", 0);
     sahTraceSetLevel(500);
@@ -86,7 +87,22 @@ int test_setup(UNUSED void** state) {
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
 
-    //assert_int_equal(amxo_parser_parse_file(&parser, definition_file, root_obj), 0);
+    /* actions */
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "read_param", AMXO_FUNC(_read_param)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "lastchange_on_read", AMXO_FUNC(_lastchange_on_read)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "onu_destroyed", AMXO_FUNC(_onu_destroyed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_object_destroyed", AMXO_FUNC(_interface_object_destroyed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "check_password", AMXO_FUNC(_check_password)), 0);
+
+    /* events */
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "xpon_mngr_app_start", AMXO_FUNC(_xpon_mngr_app_start)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "onu_enable_changed", AMXO_FUNC(_onu_enable_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ani_enable_changed", AMXO_FUNC(_ani_enable_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_object_added", AMXO_FUNC(_interface_object_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "status_changed", AMXO_FUNC(_status_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "password_changed", AMXO_FUNC(_password_changed)), 0);
+
+    assert_int_equal(amxo_parser_parse_file(&parser, definition_file, root_obj), 0);
 
     return 0;
 }

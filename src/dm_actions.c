@@ -64,7 +64,6 @@
 #include "dm_actions.h"
 
 /* System headers */
-#include <stdbool.h>
 #ifdef _DEBUG_
 #include <stdio.h>
 #endif
@@ -73,11 +72,7 @@
 
 /* Other libraries' headers */
 #include <amxc/amxc_macros.h>
-#include <amxc/amxc.h>
-
-#include <amxp/amxp.h>        /* required by amxd_action.h */
 #include <amxd/amxd_action.h> /* amxd_action_param_read() */
-#include <amxd/amxd_object.h>
 
 /* Own headers */
 #include "ani.h"              /* ani_strip_tc_authentication() */
