@@ -1,0 +1,121 @@
+name: tr181-xpon
+short_description: "TR-181 XPON manager"
+long_description: ""
+
+type: plugin
+category: amx
+
+urls:
+  opensource: "https://gitlab.com/prpl-foundation/components/core/plugins/tr181-xpon"
+
+licenses:
+- name: "BSD-2-Clause-Patent"
+
+configs:
+  CONFIG_SAH_AMX_TR181_XPON:
+    super: True
+    default: y
+    type: bool
+    description: "Build a TR-181 XPON manager"
+  CONFIG_SAH_AMX_TR181_XPON_ORDER:
+    default: 30
+    type: int
+    description: "TR-181 XPON manager start up order"
+    depends_on:
+    - CONFIG_SAH_AMX_TR181_XPON
+  CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS:
+    default: 1
+    type: int
+    description: "Maximum number of ONUs"
+    depends_on:
+    - CONFIG_SAH_AMX_TR181_XPON
+  CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS:
+    default: n
+    type: bool
+    depends_on:
+    - CONFIG_SAH_AMX_TR181_XPON
+    description: "Get counters from netdev"
+    help: "If not enabled the vendor module is responsible for displaying the network statistics in the tr181-xpon datamodel"
+  
+makefiles:
+  compile:
+    - directory: "odl"
+    - directory: "src"
+  clean:
+    - directory: "odl"
+    - directory: "src"
+    - directory: "test"
+  test:
+    - directory: "test"
+      target: "run"
+    - directory: "test"
+      target: "coverage"
+
+artifacts:
+  - source: "odl/$(COMPONENT).odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT).odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_definition.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_mapping.odl"
+    destination: "/etc/amx/tr181-device/extensions/01_device-xpon_mapping.odl"
+    permissions: "0644"
+  - source: "odl/defaults.d/*.odl"
+    destination: "/etc/amx/tr181-xpon/defaults.d/"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_ANI.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_ANI.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_EthernetUNI.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_EthernetUNI.odl"
+    permissions: "0644"
+  - source: "odl/$(COMPONENT)_SoftwareImage.odl"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_SoftwareImage.odl"
+    permissions: "0644"
+  - source: "output/$(MACHINE)/$(COMPONENT).so"
+    destination: "/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so"
+    permissions: "0755"
+    version: False
+  - source: "$(BINDIR)/amxrt"
+    destination: "$(BINDIR)/$(COMPONENT)"
+    symbolic: "True"
+  - source: "scripts/$(COMPONENT).sh"
+    destination: "$(INITDIR)/$(COMPONENT)"
+    permissions: "0755"
+    debug:
+      order: $(CONFIG_SAH_AMX_TR181_XPON_ORDER)
+    init:
+      start: $(CONFIG_SAH_AMX_TR181_XPON_ORDER)
+      stop: $(CONFIG_SAH_AMX_TR181_XPON_ORDER)
+
+dependencies:
+  compile:
+    - name: "libamxc"
+      min: "*"
+    - name: "libamxp"
+      min: "*"
+    - name: "libamxd"
+      min: "*"
+    - name: "libamxb"
+      min: "*"
+    - name: "libamxo"
+      min: "*"
+    - name: "libamxm"
+      min: "*"
+    - name: "libsahtrace"
+      min: "*"
+
+  runtime:
+    - name: "libamxc"
+    - name: "libamxp"
+    - name: "libamxd"
+    - name: "libamxb"
+    - name: "libamxo"
+    - name: "libamxm"
+    - name: "libsahtrace"
+    - name: "amxrt"
+    - name: "mod-netmodel"
+    - name: "mod-dmstats"
+      only: CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS
+      
