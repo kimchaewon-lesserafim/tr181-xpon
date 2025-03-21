@@ -68,6 +68,14 @@
 #include "restore_to_hal.h"      /* rth_init() */
 #include "xpon_mngr.h"           /* _xpon_mngr_main() */
 #include "xpon_trace.h"
+#include <amxd/amxd_transaction.h>
+#include <string.h>
+
+
+int subscribe_to_sfp(void);
+void dependent_app_start(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
 
 typedef struct _xpon_mngr {
     amxd_dm_t* dm;
@@ -110,6 +118,7 @@ int _xpon_mngr_main(int reason,
         if(!dm_info_init()) {
             return -1;
         }
+
         rth_init();
         if(!mod_module_mgmt_init(&module_error)) {
             if(module_error) {
@@ -174,6 +183,173 @@ void _xpon_mngr_app_start(UNUSED const char* const sig_name,
 
     SAH_TRACEZ_INFO(ME, "called");
     persistency_init();
+    dependent_app_start(sig_name, data, priv);
 }
 
+static void sfp_category_changed(UNUSED const char* const spath, const amxc_var_t* const data, UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    SAH_TRACEZ_ERROR(ME, "####sfp category changed cb started");
+    const char* new_state = NULL;
+    const char* old_state = NULL;
+    int status = -1;
 
+    amxd_dm_t* dm = xpon_mngr_get_dm();
+
+    when_null_trace(data, exit, ERROR, "input arg data is NULL");
+    when_null_trace(spath, exit, ERROR, "Arg spath is NULL");
+
+    old_state = GETP_CHAR(data, "parameters.SFPCategory.from");
+    new_state = GETP_CHAR(data, "parameters.SFPCategory.to");
+    when_null_trace(old_state, exit, ERROR, "SFPCategory old state is NULL");
+    when_null_trace(new_state, exit, ERROR, "SFPCategory new state is NULL");
+
+    SAH_TRACEZ_INFO(ME, "SFP State changed from %s to %s", old_state, new_state);
+    amxd_object_t* xpon_intf_object = amxd_dm_findf(dm, "XPON.ONU.1.ANI.1.Transceiver.1");
+    when_null_trace(xpon_intf_object, exit, ERROR, "xpon interface object is NULL");
+
+    amxc_var_t str_val;
+    amxc_var_init(&str_val);
+    amxc_var_set_type(&str_val, AMXC_VAR_ID_CSTRING);
+
+    amxd_trans_t trans;
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, xpon_intf_object);
+
+    if(strcmp(new_state, "SFP_XGSPON") == 0) {
+        amxc_var_set_cstring_t(&str_val, spath);
+        SAH_TRACEZ_INFO(ME, "Setting SFPReference param, detecting the SFP_XGSPON");
+    } else if(strcmp(new_state, "SFP_GPON") == 0) {
+        amxc_var_set_cstring_t(&str_val, spath);
+        SAH_TRACEZ_INFO(ME, "Setting SFPReference param, detecting the SFP_GPON");
+    } else {
+        amxc_var_set_cstring_t(&str_val, "");
+        SAH_TRACEZ_INFO(ME, "Clearing SFPReference param, detecting the sfp plugout.");
+    }
+    amxd_trans_set_param(&trans, "X_PRPLWARE-COM_SFPReference", &str_val);
+
+    status = amxd_trans_apply(&trans, dm);
+    if(status != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "%s : %d : Issue in trans apply", __func__, __LINE__);
+    } else {
+        SAH_TRACEZ_INFO(ME, "%s : %d : Eth Intf sfp reference changed", __func__, __LINE__);
+    }
+
+    amxd_trans_clean(&trans);
+    amxc_var_clean(&str_val);
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
+}
+
+/************************************************************
+*@brief subscribe_to_sfp()
+*
+* @detail subscribe to sfp notification when ever SFP Type
+* and event changes
+*
+* @retVal returns 0 if success
+*          return 1 if fail
+* **********************************************************/
+int subscribe_to_sfp(void) {
+    int ret = amxd_status_unknown_error;
+    amxb_bus_ctx_t* ctx = amxb_be_who_has("SFPs.");
+    when_null_trace(ctx, exit, ERROR, "Failed to get bus context");
+
+    SAH_TRACEZ_INFO(ME, "####subscribe_to_sfp");
+
+    /* Subscribe to sfp to handle SFPCategory param changes.
+       Currently there's only 1 Cage supported
+       This code needs to be optimized when multiple Cages come into picture */
+    ret = amxb_subscribe(ctx, "SFPs.Cage.1.SFP.Transceiver.",
+                         "notification in ['dm:object-changed'] && contains('parameters.SFPCategory')",
+                         sfp_category_changed, NULL);
+
+    if(ret != AMXB_STATUS_OK) {
+        SAH_TRACEZ_ERROR(ME, "###Failed to subscribe SFP object. \n");
+        return ret;
+    } else {
+        SAH_TRACEZ_INFO(ME, "####Successfully subscribed to SFP\n");
+        ret = 0;
+    }
+exit:
+    return ret;
+}
+
+/**
+ * @brief wait_sfps_objects_cb
+ *
+ * @details Callback function that handles the signal for Device.SFPs.
+ *          It disconnects the slot, subscribes to SFP, and initializes the usage stats timer.
+ *
+ * @param[in] signal The signal received (unused).
+ * @param[in] data The data variable (unused).
+ * @param[in] priv The private data (unused).
+ *
+ * @return void
+ */
+static void wait_sfps_objects_cb(UNUSED const char* const signal,
+                                 UNUSED const amxc_var_t* const data,
+                                 UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    int rv = -1;
+
+    rv = amxp_slot_disconnect(NULL, "wait:SFPs.", wait_sfps_objects_cb);
+    when_failed_trace(rv, exit, ERROR, "Failed to slot disconnect: %d", rv);
+
+    when_failed_trace(subscribe_to_sfp(), exit, ERROR, "subscribe_to_sfp failed");
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
+}
+
+/**
+ * @brief wait_for_depending_objects
+ *
+ * @details Initializes the waiting process for dependent objects NetDev and Device.SFPs.
+ *          It connects slots with filtered signals and waits for the specified objects.
+ *
+ * @param[in] None
+ *
+ * @return int Returns 0 on success, or an error code on failure.
+ */
+static int wait_for_depending_objects(void) {
+    SAH_TRACEZ_IN(ME);
+    int rv = -1;
+
+    rv = amxp_slot_connect_filtered(NULL, "wait:SFPs.", NULL, wait_sfps_objects_cb, NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to wait for SFPs to be available: %d", rv);
+    rv = amxb_wait_for_object("SFPs.");
+    when_failed_trace(rv, exit, ERROR, "Failed to wait for SFPs: %d", rv);
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return rv;
+}
+
+/**
+ * @brief dependent_app_start
+ *
+ * @details Entry point function that starts the application.
+ *          It initializes the waiting process for dependent objects.
+ *
+ * @param[in] event_name The name of the event (unused).
+ * @param[in] event_data The data associated with the event (unused).
+ * @param[in] priv The private data (unused).
+ *
+ * @return void.
+ */
+void dependent_app_start(UNUSED const char* const event_name,
+                         UNUSED const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
+    int rv = -1;
+
+    rv = wait_for_depending_objects();
+    when_failed_trace(rv, exit, ERROR, "Failed to wait for depending objects: %d", rv);
+
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
+}
