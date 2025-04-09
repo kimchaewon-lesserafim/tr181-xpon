@@ -69,6 +69,17 @@
 #include <amxp/amxp_signal.h> /* to satisfy amxd_dm.h */
 #include <amxd/amxd_dm.h>     /* amxd_dm_t */
 #include <amxo/amxo_types.h>  /* amxo_parser_t */
+#include <amxp/amxp.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
+#include <amxb/amxb_types.h>
+#include <amxb/amxb_be_intf.h>
+#include <amxb/amxb.h>
+#include <amxm/amxm.h>
+#include <amxb/amxb_register.h>
+#include <string.h>
 
 int _xpon_mngr_main(int reason,
                     amxd_dm_t* dm,
