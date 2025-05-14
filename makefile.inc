@@ -14,7 +14,8 @@ ECHO = $(shell which echo)
 CAT = $(shell which cat)
 
 # the current version
-RAW_VERSION ?= $(if $(shell git describe --tags 2> /dev/null),$(shell git describe --tags),$(VERSION_PREFIX)v0.0.0)
+RAW_VERSION ?= $(if $(shell git describe --tags 2> /dev/null),$(shell git describe --tags),v0.0.0)
+VERSION_PREFIX ?= $(shell echo $(RAW_VERSION) | sed 's/[av][0-9]\+.*//')
 VERSION = $(if $(findstring .,$(RAW_VERSION)),$(subst $(VERSION_PREFIX)v,,$(strip $(RAW_VERSION))),$(strip $(RAW_VERSION)))
 VERSION_PARTS = $(if $(findstring .,$(RAW_VERSION)),$(subst ., ,$(VERSION)),0 0 0)
 VMAJOR = $(word 1,$(VERSION_PARTS))
@@ -44,5 +45,6 @@ DOCDIR ?= $(PREFIX)share/doc/tr181-xpon
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_AMX_TR181_XPON_ORDER ?= 30
+CONFIG_SAH_AMX_TR181_XPON_START_ORDER ?= 30
+CONFIG_SAH_AMX_TR181_XPON_STOP_ORDER ?= 70
 CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS ?= 1
