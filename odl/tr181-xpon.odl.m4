@@ -1,4 +1,5 @@
 #!/usr/bin/amxrt
+#include "mod_apparmor.odl";
 
 %config {
     // Application name
