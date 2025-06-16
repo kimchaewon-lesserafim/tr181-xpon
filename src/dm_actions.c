@@ -87,12 +87,13 @@
 #include "pon_ctrl.h"         /* pon_ctrl_get_param_values() */
 #include "utils_time.h"       /* time_get_system_uptime() */
 #include "xpon_trace.h"
+#include "dm_info.h"
 
 /**
  * Do not ask vendor module for param value if this setting is true.
  *
  * When deleting a Transceiver instance, the custom read handler
- * _read_trx_param() is called many times for the parameters RxPower, TxPower,
+ * _read_param() is called many times for the parameters RxPower, TxPower,
  * etc. This seems not ok. It does not make sense to query the parameters
  * of an instance being deleted. See:
  *
@@ -111,7 +112,7 @@
  *
  * The plugin sets s_ignore_param_reads to true for each instance it deletes,
  * not only for Transceiver instances. This makes the code more future proof. We
- * might reuse _read_trx_param() in the future for the volatile parameters of
+ * might reuse _read_param() in the future for the volatile parameters of
  * other template objects.
  */
 static bool s_ignore_param_reads = false;
@@ -153,20 +154,18 @@ exit:
  *
  * The Ambiorix framework calls this function every time a parameter is read
  * which has this function as custom read handler.
- *
- * The function has 'trx' in its name because for now it's only used to query
- * the values of the volatile params of an XPON.ONU.{i}.ANI.1.Transceiver.{i}
- * instance. But the function is generic in the sense that it can be used for
- * other parameters (of other objects) in the future.
  */
-amxd_status_t _read_trx_param(amxd_object_t* object,
-                              amxd_param_t* param,
-                              amxd_action_t reason,
-                              const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              void* priv) {
+amxd_status_t _read_param(amxd_object_t* object,
+                          amxd_param_t* param,
+                          amxd_action_t reason,
+                          const amxc_var_t* const args,
+                          amxc_var_t* const retval,
+                          void* priv) {
 
     amxd_status_t rv = amxd_status_unknown_error;
+    char* path = NULL;
+    amxc_var_t ret;
+    amxc_var_init(&ret);
 
     SAH_TRACEZ_DEBUG2(ME, "called");
 
@@ -195,36 +194,50 @@ amxd_status_t _read_trx_param(amxd_object_t* object,
     const char* const param_name = amxd_param_get_name(param);
     when_null_trace(param_name, exit, ERROR, "param_name is NULL");
 
-    char* path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+    path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "path is NULL");
+    const object_id_t obj_id = dm_get_object_id(path);
+    when_true_trace(obj_id == obj_id_unknown, exit, ERROR,
+                    "path=%s: unknown object", path);
 
     SAH_TRACEZ_DEBUG(ME, "path=%s param=%s", path, param_name);
 
-    amxc_var_t ret;
-    amxc_var_init(&ret);
+#if !defined(SUPPORT_PM_OBJECTS)
+    /* Do not query the parameters of the PM objects */
+    if((obj_id_ani_tc_pm_omci == obj_id) ||
+       (obj_id_ani_tc_pm_phy == obj_id) ||
+       (obj_id_ani_tc_pm_gem == obj_id) ||
+       (obj_id_ani_tc_pm_ploam == obj_id) ||
+       (obj_id_ani_tc_gem_port_pm == obj_id)) {
+        SAH_TRACEZ_DEBUG(ME, "%s: this PM object is not supported", path);
+        rv = 0; /* success */
+        goto exit;
+    }
+#endif
 
     if(pon_ctrl_get_param_values(path, param_name, &ret) != 0) {
         SAH_TRACEZ_ERROR(ME, "Failed to query %s.%s", path, param_name);
-        goto exit_cleanup;
+        goto exit;
     }
 
 #ifdef _DEBUG_
-    printf("tr181-xpon: read_trx_param():\n");
+    printf("tr181-xpon: read_param():\n");
     amxc_var_dump(&ret, STDOUT_FILENO);
 #endif
 
     /* Extract the parameter value from 'ret' and assign it to 'retval'. */
     if(!process_param_value(param_name, &ret, retval)) {
-        goto exit_cleanup;
+        goto exit;
     }
 
     rv = 0;
 
-exit_cleanup:
-    free(path);
+exit:
+    if(path) {
+        free(path);
+    }
     amxc_var_clean(&ret);
 
-exit:
     return rv;
 }
 

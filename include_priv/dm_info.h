@@ -87,6 +87,11 @@ typedef enum _xpon_object_id {
     obj_id_ani_tc_authentication,
     obj_id_ani_tc_performance_thresholds,
     obj_id_ani_tc_alarms,
+    obj_id_ani_tc_pm_omci,
+    obj_id_ani_tc_pm_phy,
+    obj_id_ani_tc_pm_gem,
+    obj_id_ani_tc_pm_ploam,
+    obj_id_ani_tc_gem_port_pm,
     obj_id_nbr,
     obj_id_unknown = obj_id_nbr
 } object_id_t;
@@ -110,7 +115,11 @@ typedef struct _param_info {
  * - key_max_value: if the key referred to by 'key_name' is an uint32, this
  *     field indicates its max value.
  * - singletons: string of comma-separated strings identifying the children
- *     which are singletons.
+ *     which are singletons. This member is only used in populate_dm_startup.c
+ *     to query the content of the children of an object. But tr181-xpon
+ *     should not query the content of Performance Monitoring (PM) objects:
+ *     if someone queries them in the XPON DM afterwards, tr181-xpon will call
+ *     _read_param(). Therefore do not include PM objects in this list.
  * - templates: string of comma-separated strings identifying the children
  *     which are templates.
  * - params: pointer to array with info about the params of this object.

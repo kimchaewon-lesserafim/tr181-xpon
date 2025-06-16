@@ -145,6 +145,41 @@ static const param_info_t PERFORMANCE_THRESHOLDS_PARAMS[] = {
     { .name = "SignalDegrade", .type = AMXC_VAR_ID_UINT32 }
 };
 
+static const param_info_t PM_OMCI_PARAMS[] = {
+    { .name = "BaselineMessagesReceived", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "ExtendedMessagesReceived", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "MICErrors", .type = AMXC_VAR_ID_UINT32 }
+};
+
+static const param_info_t PM_PHY_PARAMS[] = {
+    { .name = "CorrectedFECBytes", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "CorrectedFECCodewords", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "UncorrectableFECCodewords", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "TotalFECCodewords", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "PSBdHECErrorCount", .type = AMXC_VAR_ID_UINT32 },
+    { .name = "HeaderHECErrorCount", .type = AMXC_VAR_ID_UINT32 },
+    { .name = "UnknownProfile", .type = AMXC_VAR_ID_UINT32 }
+};
+
+static const param_info_t PM_GEM_PARAMS[] = {
+    { .name = "FramesSent", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "FramesReceived", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "FrameHeaderHECErrors", .type = AMXC_VAR_ID_UINT32 },
+    { .name = "KeyErrors", .type = AMXC_VAR_ID_UINT32 }
+};
+
+static const param_info_t PM_PLOAM_PARAMS[] = {
+    { .name = "MICErrors", .type = AMXC_VAR_ID_UINT32 },
+    { .name = "DownstreamMessageCount", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "RangingTime", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "UpstreamMessageCount", .type = AMXC_VAR_ID_UINT64 }
+};
+
+static const param_info_t PM_GEM_PORT_PARAMS[] = {
+    { .name = "FramesSent", .type = AMXC_VAR_ID_UINT64 },
+    { .name = "FramesReceived", .type = AMXC_VAR_ID_UINT64 }
+};
+
 static const param_info_t TC_ALARMS_PARAMS[] = {
     { .name = "LOS", .type = AMXC_VAR_ID_BOOL },
     { .name = "LOF", .type = AMXC_VAR_ID_BOOL },
@@ -280,6 +315,61 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .templates = NULL,
         .params = TC_ALARMS_PARAMS,
         .n_params = ARRAY_SIZE(TC_ALARMS_PARAMS),
+        .has_rw_enable = false
+    },
+    {
+        .id = obj_id_ani_tc_pm_omci,
+        .name = "TC.PM.OMCI",
+        .generic_path = "XPON.ONU.x.ANI.x.TC.PM.OMCI",
+        .key_name = NULL,
+        .singletons = NULL,
+        .templates = NULL,
+        .params = PM_OMCI_PARAMS,
+        .n_params = ARRAY_SIZE(PM_OMCI_PARAMS),
+        .has_rw_enable = false
+    },
+    {
+        .id = obj_id_ani_tc_pm_phy,
+        .name = "TC.PM.PHY",
+        .generic_path = "XPON.ONU.x.ANI.x.TC.PM.PHY",
+        .key_name = NULL,
+        .singletons = NULL,
+        .templates = NULL,
+        .params = PM_PHY_PARAMS,
+        .n_params = ARRAY_SIZE(PM_PHY_PARAMS),
+        .has_rw_enable = false
+    },
+    {
+        .id = obj_id_ani_tc_pm_gem,
+        .name = "TC.PM.GEM",
+        .generic_path = "XPON.ONU.x.ANI.x.TC.PM.GEM",
+        .key_name = NULL,
+        .singletons = NULL,
+        .templates = NULL,
+        .params = PM_GEM_PARAMS,
+        .n_params = ARRAY_SIZE(PM_GEM_PARAMS),
+        .has_rw_enable = false
+    },
+    {
+        .id = obj_id_ani_tc_pm_ploam,
+        .name = "TC.PM.PLOAM",
+        .generic_path = "XPON.ONU.x.ANI.x.TC.PM.PLOAM",
+        .key_name = NULL,
+        .singletons = NULL,
+        .templates = NULL,
+        .params = PM_PLOAM_PARAMS,
+        .n_params = ARRAY_SIZE(PM_PLOAM_PARAMS),
+        .has_rw_enable = false
+    },
+    {
+        .id = obj_id_ani_tc_gem_port_pm,
+        .name = "GEMPortPM",
+        .generic_path = "XPON.ONU.x.ANI.x.TC.GEM.Port.x.PM",
+        .key_name = NULL,
+        .singletons = NULL,
+        .templates = NULL,
+        .params = PM_GEM_PORT_PARAMS,
+        .n_params = ARRAY_SIZE(PM_GEM_PORT_PARAMS),
         .has_rw_enable = false
     }
 };
