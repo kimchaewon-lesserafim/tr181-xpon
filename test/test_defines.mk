@@ -6,6 +6,11 @@ INCDIR = $(realpath ../../include_priv)
 
 SOURCES = $(wildcard $(SRCDIR)/*.c)
 
+COMMON_TEST_SRC_DIR = ../common
+COMMON_TEST_SOURCES = $(wildcard $(COMMON_TEST_SRC_DIR)/*.c)
+COMMON_TEST_OBJ_DIR = $(OBJDIR)/common
+COMMON_TEST_OBJECTS += $(addprefix $(COMMON_TEST_OBJ_DIR)/,$(notdir $(COMMON_TEST_SOURCES:.c=.o)))
+
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
           --std=gnu99 -g3 -Wmissing-declarations \
           $(addprefix -I ,$(INCDIR)) \
