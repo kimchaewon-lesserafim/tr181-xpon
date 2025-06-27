@@ -385,15 +385,15 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
  * @return true on success, else false
  */
 bool dm_info_init(void) {
+    bool rv = false;
     uint32_t i;
     for(i = 0; i < obj_id_nbr; ++i) {
-        if(OBJECT_INFO[i].id != i) {
-            SAH_TRACEZ_ERROR(ME, "OBJECT_INFO[%d].id=%d != %d",
-                             i, OBJECT_INFO[i].id, i);
-            return false;
-        }
+        when_false_trace(OBJECT_INFO[i].id == i, exit, ERROR,
+                         "OBJECT_INFO[%d].id=%d != %d", i, OBJECT_INFO[i].id, i);
     }
-    return true;
+    rv = true;
+exit:
+    return rv;
 }
 
 /**
@@ -420,10 +420,11 @@ static bool dm_convert_to_generic_path(const char* path, amxc_string_t* generic_
     amxc_string_init(&input, 0);
     amxc_string_set(&input, path);
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&input, &list, '.')) {
-        SAH_TRACEZ_ERROR(ME, "Failed to split '%s'", path);
-        goto exit;
-    }
+    const amxc_string_split_status_t status =
+        amxc_string_split_to_llist(&input, &list, '.');
+
+    when_false_trace(AMXC_STRING_SPLIT_OK == status, exit, ERROR,
+                     "Failed to split '%s'", path);
 
     /* Remove the last elem from 'list' if it's numeric */
     amxc_llist_it_t* last_it = amxc_llist_get_last(&list);
@@ -441,10 +442,9 @@ static bool dm_convert_to_generic_path(const char* path, amxc_string_t* generic_
         }
     }
 
-    if(amxc_string_join_llist(generic_path, &list, '.') != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to generate generic path from '%s'", path);
-        goto exit;
-    }
+    const int rc = amxc_string_join_llist(generic_path, &list, '.');
+    when_failed_trace(rc, exit, ERROR, "Failed to generate generic path from '%s'", path);
+
     rv = true;
 
 exit:
@@ -474,9 +474,8 @@ object_id_t dm_get_object_id(const char* path) {
     amxc_string_t generic_path_str;
     amxc_string_init(&generic_path_str, 0);
 
-    if(!dm_convert_to_generic_path(path, &generic_path_str)) {
-        goto exit;
-    }
+    const bool rv = dm_convert_to_generic_path(path, &generic_path_str);
+    when_false(rv, exit);
 
     const char* const generic_path = amxc_string_get(&generic_path_str, 0);
     const size_t generic_path_len = strlen(generic_path);
@@ -498,12 +497,11 @@ exit:
 }
 
 const object_info_t* dm_get_object_info(object_id_t id) {
-    if(id < obj_id_nbr) {
-        return &OBJECT_INFO[id];
-    }
-
-    SAH_TRACEZ_ERROR(ME, "Invalid id [%d]", id);
-    return NULL;
+    const object_info_t* result = NULL;
+    when_false_trace(id < obj_id_nbr, exit, ERROR, "Invalid id [%d]", id);
+    result = &OBJECT_INFO[id];
+exit:
+    return result;
 }
 
 /**
@@ -519,11 +517,11 @@ const object_info_t* dm_get_object_info(object_id_t id) {
 bool dm_get_object_param_info(object_id_t id,
                               const param_info_t** param_info,
                               uint32_t* size) {
-    if(id < obj_id_nbr) {
-        *param_info = OBJECT_INFO[id].params;
-        *size = OBJECT_INFO[id].n_params;
-        return true;
-    }
-    SAH_TRACEZ_ERROR(ME, "Invalid id [%d]", id);
-    return false;
+    bool rv = false;
+    when_false_trace(id < obj_id_nbr, exit, ERROR, "Invalid id [%d]", id);
+    *param_info = OBJECT_INFO[id].params;
+    *size = OBJECT_INFO[id].n_params;
+    rv = true;
+exit:
+    return rv;
 }
