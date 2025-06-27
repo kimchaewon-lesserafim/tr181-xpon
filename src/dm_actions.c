@@ -307,9 +307,9 @@ typedef enum _private_data_type {
  *
  * @return amxd_status_ok (=0) upon success, another value in case of an error
  */
-amxd_status_t object_destroyed_common(amxd_object_t* object,
-                                      amxd_action_t reason,
-                                      private_data_type_t private_data_type) {
+static amxd_status_t object_destroyed_common(amxd_object_t* object,
+                                             amxd_action_t reason,
+                                             private_data_type_t private_data_type) {
 
     amxd_status_t rv = amxd_status_unknown_error;
     char* path = NULL;
