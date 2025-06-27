@@ -127,4 +127,12 @@
 #define SAH_TRACEZ_DEBUG2(zone, format, ...) SAH_TRACE_DO_NOTHING
 #endif
 
+/**
+ * when_failed_trace_without_goto(): same as when_failed_trace(), but without
+ * the goto.
+ */
+#ifndef when_failed_trace_without_goto
+#define when_failed_trace_without_goto(cond, level, ...) if((cond) != 0) {SAH_TRACEZ_ ## level(ME, __VA_ARGS__); }
+#endif
+
 #endif
