@@ -239,16 +239,12 @@ static bool check_return_values(int rc,
     }
     const char* const fc = amxc_string_get(&buf, 0); /*function call */
 
-    if(rc) {
-        SAH_TRACEZ_ERROR(ME, "%s failed: rc=%d", fc, rc);
-        goto exit;
-    }
+    when_failed_trace(rc, exit, ERROR, "%s failed: rc=%d", fc, rc);
 
     const uint32_t type = amxc_var_type_of(ret);
-    if(type != AMXC_VAR_ID_HTABLE) {
-        SAH_TRACEZ_ERROR(ME, "%s: type of 'ret'= %d != htable", fc, type);
-        goto exit;
-    }
+    when_false_trace(type == AMXC_VAR_ID_HTABLE, exit, ERROR,
+                     "%s: type of 'ret'= %d != htable", fc, type);
+
     rv = true;
 exit:
     amxc_string_clean(&buf);
@@ -292,10 +288,8 @@ static void query_children(const char* const path, uint32_t index,
     when_null(info, exit_no_cleanup);
 
     const char* const children_char = templates ? info->templates : info->singletons;
-    if(NULL == children_char) {
-        /* Nothing to do */
-        return;
-    }
+    /* There is nothing to do if children_char is NULL */
+    when_null(children_char, exit_no_cleanup);
 
     amxc_llist_t children;
     amxc_llist_init(&children);
@@ -304,10 +298,10 @@ static void query_children(const char* const path, uint32_t index,
     amxc_string_init(&str, 0);
     amxc_string_set(&str, children_char);
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&str, &children, ',')) {
-        SAH_TRACEZ_ERROR(ME, "Failed to split '%s'", children_char);
-        goto exit;
-    }
+    const amxc_string_split_status_t split_status =
+        amxc_string_split_to_llist(&str, &children, ',');
+    when_false_trace(AMXC_STRING_SPLIT_OK == split_status, exit, ERROR,
+                     "Failed to split '%s'", children_char);
 
     char child_path[256];
 
@@ -355,34 +349,29 @@ exit_no_cleanup:
  */
 static void query_content(const task_t* task) {
 
-    const char* path = amxc_string_get(&task->path, 0);
-    if(!path) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get path");
-        return;
-    }
-    SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, task->index);
-
     amxc_var_t ret;
     amxc_var_init(&ret);
 
-    const int rc = pon_ctrl_get_object_content(path, task->index, &ret);
+    const char* const path = amxc_string_get(&task->path, 0);
+    when_null_trace(path, exit, ERROR, "Failed to get path");
 
-    if(!check_return_values(rc, &ret, "get_object_content", path, task->index)) {
-        goto exit;
-    }
-    if(amxc_var_add_key(cstring_t, &ret, "path", path) == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Failed to add 'path' to 'ret'");
-        goto exit;
-    }
+    SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, task->index);
+
+    int rc = pon_ctrl_get_object_content(path, task->index, &ret);
+
+    bool rv = check_return_values(rc, &ret, "get_object_content", path, task->index);
+    when_false(rv, exit);
+
+    const amxc_var_t* var = amxc_var_add_key(cstring_t, &ret, "path", path);
+    when_null_trace(var, exit, ERROR, "Failed to add 'path' to 'ret'");
+
     if(task->index) {
-        if(amxc_var_add_key(uint32_t, &ret, "index", task->index) == NULL) {
-            SAH_TRACEZ_ERROR(ME, "Failed to add 'index' to 'ret'");
-            goto exit;
-        }
-        if(dm_add_or_change_instance_impl(&ret)) {
-            SAH_TRACEZ_ERROR(ME, "Failed to create %s.%d", path, task->index);
-            goto exit;
-        }
+
+        var = amxc_var_add_key(uint32_t, &ret, "index", task->index);
+        when_null_trace(var, exit, ERROR, "Failed to add 'index' to 'ret'");
+
+        rc = dm_add_or_change_instance_impl(&ret);
+        when_failed_trace(rc, exit, ERROR, "Failed to create %s.%d", path, task->index);
     } else {
         if(dm_change_object(&ret)) {
             SAH_TRACEZ_ERROR(ME, "Failed to update %s", path);
@@ -391,22 +380,19 @@ static void query_content(const task_t* task) {
     }
 
     const object_id_t id = dm_get_object_id(path);
-    if(obj_id_unknown == id) {
-        SAH_TRACEZ_DEBUG(ME, "%s has no sub-objects", path);
-        goto exit;
-    }
+    when_true_trace(obj_id_unknown == id, exit, DEBUG, "%s has no sub-objects", path);
 
     query_children(path, task->index, id, false);
     query_children(path, task->index, id, true);
 
     if(obj_id_onu == id) {
-        if((task->index != 0) && (task->index <= MAX_NR_OF_ONUS)) {
-            SAH_TRACEZ_INFO(ME, "XPON.ONU.%d is initialised", task->index);
-            s_onu_initialised[task->index - 1] = 1;
-        } else {
-            SAH_TRACEZ_ERROR(ME, "XPON.ONU: invalid index: %d: not in [1, %d]",
-                             task->index, MAX_NR_OF_ONUS);
-        }
+        const bool index_ok = ((task->index != 0) && (task->index <= MAX_NR_OF_ONUS));
+        when_false_trace(index_ok, exit, ERROR,
+                         "XPON.ONU: invalid index: %d: not in [1, %d]",
+                         task->index, MAX_NR_OF_ONUS);
+
+        SAH_TRACEZ_INFO(ME, "XPON.ONU.%d is initialised", task->index);
+        s_onu_initialised[task->index - 1] = 1;
     }
 
 exit:
@@ -436,10 +422,8 @@ exit:
 static void query_indexes(const task_t* task) {
 
     const char* const path = amxc_string_get(&task->path, 0);
-    if(!path) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get path");
-        return;
-    }
+    when_null_trace(path, exit_no_cleanup, ERROR, "Failed to get path");
+
     SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, task->index);
 
     amxc_var_t ret;
@@ -453,29 +437,24 @@ static void query_indexes(const task_t* task) {
 
     const int rc = pon_ctrl_get_list_of_instances(path, &ret);
 
-    if(!check_return_values(rc, &ret, "get_list_of_instances", path, task->index)) {
-        goto exit;
-    }
+    bool rv = check_return_values(rc, &ret, "get_list_of_instances", path, task->index);
+    when_false(rv, exit);
 
     const amxc_htable_t* const htable = amxc_var_constcast(amxc_htable_t, &ret);
-    if(!amxc_htable_contains(htable, "indexes")) {
-        SAH_TRACEZ_ERROR(ME, "htable 'ret' does not contain 'indexes'");
-        goto exit;
-    }
+    when_false_trace(amxc_htable_contains(htable, "indexes"), exit, ERROR,
+                     "htable 'ret' does not contain 'indexes'");
 
     const char* const indexes = GET_CHAR(&ret, "indexes");
-    if(0 == strlen(indexes)) {
-        SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d: no instances", path, task->index);
-        goto exit;
-    }
+    when_true_trace(0 == strlen(indexes), exit, ERROR,
+                    "path='%s' index=%d: no instances", path, task->index);
     SAH_TRACEZ_DEBUG(ME, "indexes='%s'", indexes);
 
     amxc_string_set(&indexes_str, indexes);
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&indexes_str, &indexes_list, ',')) {
-        SAH_TRACEZ_ERROR(ME, "Failed to split '%s'", indexes);
-        goto exit;
-    }
+    const amxc_string_split_status_t split_status =
+        amxc_string_split_to_llist(&indexes_str, &indexes_list, ',');
+    when_false_trace(AMXC_STRING_SPLIT_OK == split_status, exit, ERROR,
+                     "Failed to split '%s'", indexes);
 
     amxc_llist_iterate(it, &indexes_list) {
         const amxc_string_t* const index_str = amxc_string_from_llist_it(it);
@@ -519,6 +498,8 @@ exit:
     amxc_llist_clean(&indexes_list, amxc_string_list_it_free);
     amxc_string_clean(&indexes_str);
     amxc_var_clean(&ret);
+exit_no_cleanup:
+    return;
 }
 
 static void schedule_remaining_tasks(void) {
@@ -535,10 +516,7 @@ static void schedule_remaining_tasks(void) {
  */
 static void handle_task(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
 
-    if(amxc_llist_is_empty(&s_tasks)) {
-        SAH_TRACEZ_WARNING(ME, "No tasks");
-        return;
-    }
+    when_true_trace(amxc_llist_is_empty(&s_tasks), exit, WARNING, "No tasks");
 
     amxc_llist_it_t* const it = amxc_llist_get_first(&s_tasks);
 
@@ -559,6 +537,9 @@ static void handle_task(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
     amxc_llist_it_clean(it, task_delete);
 
     schedule_remaining_tasks();
+
+exit:
+    return;
 }
 
 /**
@@ -618,22 +599,22 @@ exit:
  */
 bool pplt_dm_init(void) {
     bool rv = false;
+    int rc;
 
     amxc_llist_init(&s_tasks);
 
-    if(amxp_timer_new(&s_timer_handle_tasks, handle_task, NULL)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to create timer to handle tasks");
-        goto exit;
-    }
+    rc = amxp_timer_new(&s_timer_handle_tasks, handle_task, NULL);
+    when_failed_trace(rc, exit, ERROR, "Failed to create timer to handle tasks");
 
-    if(amxp_timer_new(&s_timer_query_onus, query_onu_instances, NULL)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to create timer to query ONUs");
-        goto exit;
-    }
-    amxp_timer_set_interval(s_timer_query_onus, QUERY_ONUS_INTERVAL_MS);
+    rc = amxp_timer_new(&s_timer_query_onus, query_onu_instances, NULL);
+    when_failed_trace(rc, exit, ERROR, "Failed to create timer to query ONUs");
+
+    rc = amxp_timer_set_interval(s_timer_query_onus, QUERY_ONUS_INTERVAL_MS);
+    when_failed_trace(rc, exit, ERROR, "Failed to set timer interval");
 
     /* Start querying the DM on the southbound IF */
-    amxp_timer_start(s_timer_query_onus, SHORT_TIMEOUT_MS);
+    rc = amxp_timer_start(s_timer_query_onus, SHORT_TIMEOUT_MS);
+    when_failed_trace(rc, exit, ERROR, "Failed to start timer to query ONUs");
 
     rv = true;
 exit:

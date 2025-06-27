@@ -96,18 +96,14 @@ static int call_pon_ctrl_function_common(const char* const func_name,
     when_null_trace(so_name, exit, ERROR, "No vendor module loaded");
 
     if(NULL == ret) {
-        if(amxc_var_new(&ret_dummy)) {
-            SAH_TRACEZ_ERROR(ME, "Failed to allocate memory");
-            goto exit;
-        }
+        const int rc2 = amxc_var_new(&ret_dummy);
+        when_failed_trace(rc2, exit, ERROR, "Failed to allocate memory");
     }
 
     rc = amxm_execute_function(so_name, MOD_PON_CTRL, func_name, args,
                                ret ? ret : ret_dummy);
-    if(rc) {
-        SAH_TRACEZ_ERROR(ME, "%s.%s.%s() failed: rc=%d", so_name, MOD_PON_CTRL,
-                         func_name, rc);
-    }
+    when_failed_trace(rc, exit, ERROR, "%s.%s.%s() failed: rc=%d", so_name,
+                      MOD_PON_CTRL, func_name, rc);
 
 exit:
     if(ret_dummy != NULL) {

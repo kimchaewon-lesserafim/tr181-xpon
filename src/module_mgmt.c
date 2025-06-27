@@ -122,24 +122,19 @@ static const pon_stat_function_t PON_CFG_FUNCTIONS[] = {
 static bool register_pon_stat_module(void) {
 
     bool rv = false;
+    int rc;
     amxm_shared_object_t* so = amxm_get_so("self");
-    if(!so) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get amxm_shared_object_t for self");
-        goto exit;
-    }
+    when_null_trace(so, exit, ERROR, "Failed to get amxm_shared_object_t for self");
 
-    if(amxm_module_register(&s_pon_stat_module, so, MOD_PON_STAT)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to register %s module namespace", MOD_PON_STAT);
-        goto exit;
-    }
+    rc = amxm_module_register(&s_pon_stat_module, so, MOD_PON_STAT);
+    when_failed_trace(rc, exit, ERROR, "Failed to register %s module namespace", MOD_PON_STAT);
 
     int i;
     for(i = 0; PON_STAT_FUNCTIONS[i].name != NULL; ++i) {
-        if(amxm_module_add_function(s_pon_stat_module, PON_STAT_FUNCTIONS[i].name,
-                                    PON_STAT_FUNCTIONS[i].impl)) {
-            SAH_TRACEZ_ERROR(ME, "Failed to register self.%s.%s()", MOD_PON_STAT,
-                             PON_STAT_FUNCTIONS[i].name);
-        }
+        rc = amxm_module_add_function(s_pon_stat_module, PON_STAT_FUNCTIONS[i].name,
+                                      PON_STAT_FUNCTIONS[i].impl);
+        when_failed_trace_without_goto(rc, ERROR, "Failed to register self.%s.%s()",
+                                       MOD_PON_STAT, PON_STAT_FUNCTIONS[i].name);
     }
     rv = true;
 
@@ -150,24 +145,19 @@ exit:
 static bool register_pon_cfg_module(void) {
 
     bool rv = false;
+    int rc;
     amxm_shared_object_t* so = amxm_get_so("self");
-    if(!so) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get amxm_shared_object_t for self");
-        goto exit;
-    }
+    when_null_trace(so, exit, ERROR, "Failed to get amxm_shared_object_t for self");
 
-    if(amxm_module_register(&s_pon_cfg_module, so, MOD_PON_CFG)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to register %s module namespace", MOD_PON_CFG);
-        goto exit;
-    }
+    rc = amxm_module_register(&s_pon_cfg_module, so, MOD_PON_CFG);
+    when_failed_trace(rc, exit, ERROR, "Failed to register %s module namespace", MOD_PON_CFG);
 
     int i;
     for(i = 0; PON_CFG_FUNCTIONS[i].name != NULL; ++i) {
-        if(amxm_module_add_function(s_pon_cfg_module, PON_CFG_FUNCTIONS[i].name,
-                                    PON_CFG_FUNCTIONS[i].impl)) {
-            SAH_TRACEZ_ERROR(ME, "Failed to register self.%s.%s()", MOD_PON_CFG,
-                             PON_CFG_FUNCTIONS[i].name);
-        }
+        rc = amxm_module_add_function(s_pon_cfg_module, PON_CFG_FUNCTIONS[i].name,
+                                      PON_CFG_FUNCTIONS[i].impl);
+        when_failed_trace_without_goto(rc, ERROR, "Failed to register self.%s.%s()",
+                                       MOD_PON_CFG, PON_CFG_FUNCTIONS[i].name);
     }
     rv = true;
 
@@ -217,18 +207,19 @@ static int handle_vendor_module_match(const char* name, void* priv UNUSED) {
  */
 static bool find_vendor_module(void) {
 
+    bool rv = false;
     const char* const filter = "d_type == DT_REG && d_name matches 'mod-xpon-.*\\.so'";
 
-    if(amxp_dir_scan(MODULES_PATH, filter, false, handle_vendor_module_match, NULL) != 0) {
-        /* handle_vendor_module_match() already logged error */
-        return false;
-    }
+    const int rc = amxp_dir_scan(MODULES_PATH, filter, false, handle_vendor_module_match, NULL);
+    /* handle_vendor_module_match() already logged error */
+    when_failed(rc, exit);
 
-    if(amxc_string_is_empty(&s_module_name)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to find vendor module");
-        return false;
-    }
-    return true;
+    const bool found = amxc_string_is_empty(&s_module_name) ? false : true;
+    when_false_trace(found, exit, ERROR, "Failed to find vendor module");
+
+    rv = true;
+exit:
+    return rv;
 }
 
 /**
@@ -255,18 +246,16 @@ static bool load_vendor_module(void) {
     amxc_string_t mod_path;
     amxc_string_init(&mod_path, 0);
 
-    if(!find_vendor_module()) {
-        goto exit;
-    }
+    const bool found = find_vendor_module();
+    when_false(found, exit);
+
     const char* const module = amxc_string_get(&s_module_name, 0);
     amxc_string_setf(&mod_path, "%s%s.so", MODULES_PATH, module);
 
     const char* const path_to_so = amxc_string_get(&mod_path, /*offset=*/ 0);
 
-    if(access(path_to_so, F_OK) != 0) {
-        SAH_TRACEZ_ERROR(ME, "%s does not exist", path_to_so);
-        goto exit;
-    }
+    const bool so_exists = (access(path_to_so, F_OK) == 0) ? true : false;
+    when_false_trace(so_exists, exit, ERROR, "%s does not exist", path_to_so);
 
     if(amxm_so_open(&s_module_so, module, path_to_so)) {
         const char* error = dlerror();
@@ -303,15 +292,14 @@ exit:
  */
 bool mod_module_mgmt_init(bool* module_error) {
 
+    bool rv = false;
     amxc_string_init(&s_module_name, 0);
 
-    if(!register_pon_stat_module()) {
-        return false;
-    }
+    bool rv2 = register_pon_stat_module();
+    when_false(rv2, exit);
 
-    if(!register_pon_cfg_module()) {
-        return false;
-    }
+    rv2 = register_pon_cfg_module();
+    when_false(rv2, exit);
 
     if(!load_vendor_module()) {
         if(module_error) {
@@ -319,7 +307,9 @@ bool mod_module_mgmt_init(bool* module_error) {
         }
         return false;
     }
-    return true;
+    rv = true;
+exit:
+    return rv;
 }
 
 /**
