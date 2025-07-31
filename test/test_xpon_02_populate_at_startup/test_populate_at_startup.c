@@ -181,29 +181,29 @@ static int get_object_content(UNUSED const char* function_name,
     amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
     amxc_var_t* keys = amxc_var_add_key(amxc_htable_t, ret, "keys", NULL);
     assert_non_null(keys);
-    amxc_var_t* key = NULL;
+    amxc_var_t* var = NULL;
     char name[16];
     uint32_t id;
     if((strcmp(path, "XPON.ONU") == 0) && (1 == index)) {
         snprintf(name, sizeof(name), "%s", ONU_NAME);
-        key = amxc_var_add_key(cstring_t, keys, NAME_PARAMETER, name);
-        assert_non_null(key);
+        var = amxc_var_add_key(cstring_t, keys, NAME_PARAMETER, name);
+        assert_non_null(var);
     } else if((strcmp(path, "XPON.ONU.1.EthernetUNI") == 0) && (1 == index)) {
         snprintf(name, sizeof(name), "%s", ETHERNET_UNI_NAME);
-        key = amxc_var_add_key(cstring_t, keys, NAME_PARAMETER, name);
-        assert_non_null(key);
+        var = amxc_var_add_key(cstring_t, keys, NAME_PARAMETER, name);
+        assert_non_null(var);
     } else if((strcmp(path, "XPON.ONU.1.ANI") == 0) && (1 == index)) {
         snprintf(name, sizeof(name), "%s", ANI_NAME);
-        key = amxc_var_add_key(cstring_t, keys, NAME_PARAMETER, name);
-        assert_non_null(key);
+        var = amxc_var_add_key(cstring_t, keys, NAME_PARAMETER, name);
+        assert_non_null(var);
     } else if((strcmp(path, "XPON.ONU.1.SoftwareImage") == 0) && (1 == index)) {
         id = 0;
-        key = amxc_var_add_key(uint32_t, keys, "ID", id);
-        assert_non_null(key);
+        var = amxc_var_add_key(uint32_t, keys, "ID", id);
+        assert_non_null(var);
     } else if((strcmp(path, "XPON.ONU.1.SoftwareImage") == 0) && (2 == index)) {
         id = 1;
-        key = amxc_var_add_key(uint32_t, keys, "ID", id);
-        assert_non_null(key);
+        var = amxc_var_add_key(uint32_t, keys, "ID", id);
+        assert_non_null(var);
     } else {
         SAH_TRACEZ_WARNING(ME, "path='%s' index=%d: no content", path, index);
     }
