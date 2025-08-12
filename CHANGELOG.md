@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.2 - 2025-08-12(14:47:28 +0000)
+
+### Other
+
+- tr181-xpon - unit tests: choose better name for a variable
+
 ## Release v1.5.1 - 2025-06-27(15:39:44 +0000)
 
 ### Other
