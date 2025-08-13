@@ -20,8 +20,8 @@ persistency_migration_cleanup(){
     fi
 }
 
-#Guideline- uncomment this function and place the instructions
-#for functionality to execute before starting this service
+#Guideline- this function has the instructions to execute before
+#starting this service
 #End
 
 preservice_hook() {
@@ -30,7 +30,7 @@ preservice_hook() {
 }
 
 #Guideline- uncomment this function and place the instructions
-#for functionality to execute before starting this service
+#for functionality to execute after starting this service
 #End
 
 #postservice_hook() {
