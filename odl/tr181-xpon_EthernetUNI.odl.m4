@@ -82,7 +82,7 @@
         or with a given value for Name.
     */
     select XPON.ONU.EthernetUNI {
-        on action destroy call interface_object_destroyed;
+        on action destroy call ethernet_uni_destroyed;
 
         /**
             Indicates whether this interface is enabled (true) or not (false).

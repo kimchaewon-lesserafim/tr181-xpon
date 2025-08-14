@@ -66,15 +66,19 @@
 /* System headers */
 
 /* Other libraries' headers */
-#include <amxc/amxc_macros.h> /* UNUSED */
+#include <amxc/amxc_macros.h>           /* UNUSED */
+#include <amxp/amxp_signal.h>           /* needed by amxd_types.h */
+#include <amxd/amxd_object_hierarchy.h> /* amxd_object_get_instance() */
 
 /* Own headers */
 #include "ani.h"              /* ani_strip_tc_authentication() */
+#include "dm_info.h"          /* object_id_t */
 #include "object_intf_priv.h" /* oipriv_attach_private_data() */
 #include "password.h"         /* passwd_set_password() */
 #include "persistency.h"      /* persistency_enable() */
 #include "pon_ctrl.h"         /* pon_ctrl_set_enable() */
 #include "restore_to_hal.h"   /* rth_disable() */
+#include "xpon_mngr.h"        /* xpon_mngr_get_dm() */
 #include "xpon_trace.h"
 
 static int isdot(int c) {
@@ -185,33 +189,94 @@ void _ani_enable_changed(UNUSED const char* const event_name,
     onu_or_ani_enable_changed(event_data, /*onu=*/ false);
 }
 
+static void interface_object_added_common(const amxc_var_t* const event_data,
+                                          object_id_t oid) {
+
+    when_false(obj_id_ethernet_uni == oid || obj_id_ani == oid, exit);
+    const char* const path = GETP_CHAR(event_data, "path");
+    const uint32_t index = GET_UINT32(event_data, "index");
+    SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, index);
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    const amxd_object_t* const templ_obj = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(templ_obj, exit, ERROR, "%s: failed to get template object", path);
+    amxd_object_t* const inst = amxd_object_get_instance(templ_obj, NULL, index);
+    when_null_trace(inst, exit, ERROR, "%s.%d: failed to get instance", path, index);
+
+    oipriv_attach_private_data(inst, path, index, oid);
+exit:
+    return;
+}
+
 /**
- * The component added an instance of an interface object.
+ * The component added an EthernetUNI instance.
  *
- * @param[in] event_data  has path and index of instance added
+ * @param[in] event_data: has info about the instance added
  *
  * The function attaches private data to the instance to support the LastChange
  * parameter.
  */
-void _interface_object_added(UNUSED const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             UNUSED void* const priv) {
-    oipriv_attach_private_data(event_data);
+void _ethernet_uni_added(UNUSED const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+    interface_object_added_common(event_data, obj_id_ethernet_uni);
 }
 
 /**
- * The Status parameter of an interface object changed value.
+ * The component added an ANI instance.
  *
- * @param[in] event_data has path of object whose Status parameter changed value
+ * @param[in] event_data: has info about the instance added
+ *
+ * The function attaches private data to the instance to support the LastChange
+ * parameter.
+ */
+void _ani_added(UNUSED const char* const event_name,
+                const amxc_var_t* const event_data,
+                UNUSED void* const priv) {
+    interface_object_added_common(event_data, obj_id_ani);
+}
+
+static void status_changed_common(const amxc_var_t* const event_data,
+                                  object_id_t oid) {
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    amxd_object_t* const obj = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(obj, exit, ERROR, "Failed to get object");
+
+    oipriv_update_last_change(obj, oid);
+exit:
+    return;
+}
+
+/**
+ * The Status parameter of an EthernetUNI instance changed value.
+ *
+ * @param[in] event_data: has info about object whose Status parameter changed
+ *                        value
  *
  * The function updates the 'last_change' timestamp in the private data attached
  * to the object.
  */
-void _status_changed(UNUSED const char* const event_name,
-                     const amxc_var_t* const event_data,
-                     UNUSED void* const priv) {
+void _ethernet_uni_status_changed(UNUSED const char* const event_name,
+                                  const amxc_var_t* const event_data,
+                                  UNUSED void* const priv) {
 
-    oipriv_update_last_change(event_data);
+    status_changed_common(event_data, obj_id_ethernet_uni);
+}
+
+/**
+ * The Status parameter of an ANI instance changed value.
+ *
+ * @param[in] event_data: has info about object whose Status parameter changed
+ *                        value
+ *
+ * The function updates the 'last_change' timestamp in the private data attached
+ * to the object.
+ */
+void _ani_status_changed(UNUSED const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+
+    status_changed_common(event_data, obj_id_ani);
 }
 
 /**

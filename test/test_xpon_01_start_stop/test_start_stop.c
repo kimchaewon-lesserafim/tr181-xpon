@@ -91,15 +91,18 @@ int test_setup(UNUSED void** state) {
     assert_int_equal(amxo_resolver_ftab_add(&parser, "read_param", AMXO_FUNC(_read_param)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "lastchange_on_read", AMXO_FUNC(_lastchange_on_read)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "onu_destroyed", AMXO_FUNC(_onu_destroyed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_object_destroyed", AMXO_FUNC(_interface_object_destroyed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ethernet_uni_destroyed", AMXO_FUNC(_ethernet_uni_destroyed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ani_destroyed", AMXO_FUNC(_ani_destroyed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "check_password", AMXO_FUNC(_check_password)), 0);
 
     /* events */
     assert_int_equal(amxo_resolver_ftab_add(&parser, "xpon_mngr_app_start", AMXO_FUNC(_xpon_mngr_app_start)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "onu_enable_changed", AMXO_FUNC(_onu_enable_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "ani_enable_changed", AMXO_FUNC(_ani_enable_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "interface_object_added", AMXO_FUNC(_interface_object_added)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(&parser, "status_changed", AMXO_FUNC(_status_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ethernet_uni_added", AMXO_FUNC(_ethernet_uni_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ani_added", AMXO_FUNC(_ani_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ethernet_uni_status_changed", AMXO_FUNC(_ethernet_uni_status_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(&parser, "ani_status_changed", AMXO_FUNC(_ani_status_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(&parser, "password_changed", AMXO_FUNC(_password_changed)), 0);
 
     assert_int_equal(amxo_parser_parse_file(&parser, definition_file, root_obj), 0);

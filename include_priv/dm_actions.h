@@ -96,12 +96,19 @@ amxd_status_t _onu_destroyed(amxd_object_t* object,
                              amxc_var_t* const retval,
                              void* priv_unused);
 
-amxd_status_t _interface_object_destroyed(amxd_object_t* object,
-                                          amxd_param_t* param,
-                                          amxd_action_t reason,
-                                          const amxc_var_t* const args,
-                                          amxc_var_t* const retval,
-                                          void* priv_unused);
+amxd_status_t _ethernet_uni_destroyed(amxd_object_t* object,
+                                      amxd_param_t* param,
+                                      amxd_action_t reason,
+                                      const amxc_var_t* const args,
+                                      amxc_var_t* const retval,
+                                      void* priv_unused);
+
+amxd_status_t _ani_destroyed(amxd_object_t* object,
+                             amxd_param_t* param,
+                             amxd_action_t reason,
+                             const amxc_var_t* const args,
+                             amxc_var_t* const retval,
+                             void* priv_unused);
 
 amxd_status_t _check_password(amxd_object_t* object,
                               amxd_param_t* param,

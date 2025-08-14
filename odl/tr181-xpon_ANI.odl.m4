@@ -78,7 +78,7 @@
         or with a given value for Name.
     */
     select XPON.ONU.ANI {
-        on action destroy call interface_object_destroyed;
+        on action destroy call ani_destroyed;
 
         /**
             Enables or disables the interface.

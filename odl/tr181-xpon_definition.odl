@@ -212,17 +212,17 @@ include "tr181-xpon_ANI.odl";
         filter 'path matches "XPON\.ONU\.[0-9]+\.ANI\.[0-9]+\.$" &&
                 contains("parameters.Enable")';
 
-    on event "dm:instance-added" call interface_object_added
+    on event "dm:instance-added" call ethernet_uni_added
         filter 'path matches "XPON\.ONU\.[0-9]+\.EthernetUNI\.$"';
 
-    on event "dm:instance-added" call interface_object_added
+    on event "dm:instance-added" call ani_added
         filter 'path matches "XPON\.ONU\.[0-9]+\.ANI\.$"';
 
-    on event "dm:object-changed" call status_changed
+    on event "dm:object-changed" call ethernet_uni_status_changed
         filter 'path matches "XPON\.ONU\.[0-9]+\.EthernetUNI\.[0-9]+\.$" &&
                 contains("parameters.Status")';
 
-    on event "dm:object-changed" call status_changed
+    on event "dm:object-changed" call ani_status_changed
         filter 'path matches "XPON\.ONU\.[0-9]+\.ANI\.[0-9]+\.$" &&
                 contains("parameters.Status")';
 
