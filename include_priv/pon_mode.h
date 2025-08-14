@@ -72,5 +72,6 @@ typedef enum _pon_mode {
 } pon_mode_t;
 
 const char* pon_mode_to_string(pon_mode_t mode);
+pon_mode_t string_to_pon_mode(const char* mode);
 
 #endif

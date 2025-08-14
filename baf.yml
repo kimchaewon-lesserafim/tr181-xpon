@@ -117,6 +117,7 @@ dependencies:
     - name: "libsahtrace"
     - name: "amxrt"
     - name: "mod-netmodel"
+    - name: "mod-dmext"
     - name: "mod-dmstats"
       only: CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS
       

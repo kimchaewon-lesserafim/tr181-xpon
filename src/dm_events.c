@@ -72,6 +72,8 @@
 
 /* Own headers */
 #include "ani.h"              /* ani_strip_tc_authentication() */
+#include "ani_priv.h"         /* ani_priv_t */
+#include "ani_sfp.h"          /* ani_sfp_init() */
 #include "dm_info.h"          /* object_id_t */
 #include "object_intf_priv.h" /* oipriv_attach_private_data() */
 #include "password.h"         /* passwd_set_password() */
@@ -190,7 +192,8 @@ void _ani_enable_changed(UNUSED const char* const event_name,
 }
 
 static void interface_object_added_common(const amxc_var_t* const event_data,
-                                          object_id_t oid) {
+                                          object_id_t oid,
+                                          amxd_object_t** object) {
 
     when_false(obj_id_ethernet_uni == oid || obj_id_ani == oid, exit);
     const char* const path = GETP_CHAR(event_data, "path");
@@ -201,8 +204,13 @@ static void interface_object_added_common(const amxc_var_t* const event_data,
     when_null_trace(templ_obj, exit, ERROR, "%s: failed to get template object", path);
     amxd_object_t* const inst = amxd_object_get_instance(templ_obj, NULL, index);
     when_null_trace(inst, exit, ERROR, "%s.%d: failed to get instance", path, index);
+    if(object) {
+        *object = inst;
+    }
 
     oipriv_attach_private_data(inst, path, index, oid);
+    when_null_trace(inst->priv, exit, ERROR, "%s.%d: failed to add private data",
+                    path, index);
 exit:
     return;
 }
@@ -218,7 +226,7 @@ exit:
 void _ethernet_uni_added(UNUSED const char* const event_name,
                          const amxc_var_t* const event_data,
                          UNUSED void* const priv) {
-    interface_object_added_common(event_data, obj_id_ethernet_uni);
+    interface_object_added_common(event_data, obj_id_ethernet_uni, NULL);
 }
 
 /**
@@ -232,7 +240,23 @@ void _ethernet_uni_added(UNUSED const char* const event_name,
 void _ani_added(UNUSED const char* const event_name,
                 const amxc_var_t* const event_data,
                 UNUSED void* const priv) {
-    interface_object_added_common(event_data, obj_id_ani);
+
+    const char* const path = GETP_CHAR(event_data, "path");
+    const uint32_t index = GET_UINT32(event_data, "index");
+    const char* const sfp_reference = GETP_CHAR(event_data, "parameters.SFPReferenceList");
+    when_null_trace(path, exit, ERROR, "Failed to get path");
+
+    amxd_object_t* object = NULL;
+    interface_object_added_common(event_data, obj_id_ani, &object);
+    when_null_trace(object, exit, ERROR, "%s.%d: failed to get object", path, index);
+    when_null_trace(object->priv, exit, ERROR, "%s.%d has no private data", path, index);
+
+    when_str_empty(sfp_reference, exit);
+    ani_priv_t* ani_priv = (ani_priv_t*) object->priv;
+    ani_sfp_init(ani_priv, sfp_reference);
+
+exit:
+    return;
 }
 
 static void status_changed_common(const amxc_var_t* const event_data,

@@ -1,0 +1,17 @@
+object SFPs {
+    object SFPCage[] {
+        string Name;
+        string SFPType="Unsupported";
+        bool SFPPresent;
+    }
+}
+
+%populate {
+    object SFPs.SFPCage {
+        instance add("SFPCage-1") {
+            parameter Name="SFPCage-1";
+            //parameter SFPType="NG-PON2";
+            //parameter SFPPresent=true;
+        }
+    }
+}

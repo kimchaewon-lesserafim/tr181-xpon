@@ -67,9 +67,13 @@
 #include <stdlib.h> /* calloc(), free() */
 
 /* Other libraries' headers */
-#include <amxc/amxc_macros.h> /* when_null() */
+#include <amxc/amxc_macros.h>       /* when_null() */
+#include <amxp/amxp_slot.h>         /* needed by amxb_types.h */
+#include <amxb/amxb_types.h>        /* amxb_subscription_t */
+#include <amxb/amxb_subscription.h> /* amxb_subscription_delete() */
 
 /* Own headers */
+#include "ani_priv.h"   /* ani_priv_t */
 #include "utils_time.h" /* time_get_system_uptime() */
 #include "xpon_trace.h"
 
@@ -77,11 +81,6 @@
 typedef struct _uni_priv {
     uint32_t last_change;
 } uni_priv_t;
-
-typedef struct _ani_priv {
-    uint32_t last_change;
-} ani_priv_t;
-
 
 static void attach_uni_priv(amxd_object_t* object, uint32_t now) {
     uni_priv_t* const priv = (uni_priv_t*) calloc(1, sizeof(uni_priv_t));
@@ -96,6 +95,7 @@ static void attach_ani_priv(amxd_object_t* object, uint32_t now) {
     ani_priv_t* const priv = (ani_priv_t*) calloc(1, sizeof(ani_priv_t));
     when_null_trace(priv, exit, ERROR, "Failed to create ani_priv_t");
     object->priv = priv;
+    priv->object = object;
     priv->last_change = now;
 exit:
     return;
@@ -140,6 +140,12 @@ static void delete_uni_priv(amxd_object_t* object) {
 static void delete_ani_priv(amxd_object_t* object) {
     ani_priv_t* priv = (ani_priv_t*) object->priv;
     if(priv) {
+        if(priv->sfp_reference) {
+            free(priv->sfp_reference);
+        }
+        if(priv->sfp_subscription) {
+            amxb_subscription_delete(&priv->sfp_subscription);
+        }
         free(priv);
     }
     object->priv = NULL;
