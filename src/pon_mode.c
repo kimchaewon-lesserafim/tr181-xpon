@@ -60,7 +60,14 @@
 **
 ****************************************************************************/
 
+/* Related header */
 #include "pon_mode.h"
+
+/* System headers */
+#include <string.h> /* strcmp() */
+
+/* Other libraries' headers */
+#include <amxc/amxc_macros.h> /* when_null() */
 
 /**
  * Return ASCII representation for given PON mode.
@@ -77,5 +84,22 @@ const char* pon_mode_to_string(pon_mode_t mode) {
     default: break;
     }
     return "Unknown";
+}
+
+pon_mode_t string_to_pon_mode(const char* mode) {
+    pon_mode_t result = pon_mode_unknown;
+    when_null(mode, exit);
+
+    if(strcmp(mode, "G-PON") == 0) {
+        result = pon_mode_gpon;
+    } else if(strcmp(mode, "XG-PON") == 0) {
+        result = pon_mode_xg_pon;
+    } else if(strcmp(mode, "NG-PON2") == 0) {
+        result = pon_mode_ng_pon2;
+    } else if(strcmp(mode, "XGS-PON") == 0) {
+        result = pon_mode_xgs_pon;
+    }
+exit:
+    return result;
 }
 

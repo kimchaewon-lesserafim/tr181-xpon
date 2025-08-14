@@ -104,7 +104,8 @@ static const param_info_t ANI_PARAMS[] = {
     { .name = ENABLE_PARAM, .type = AMXC_VAR_ID_BOOL    },
     { .name = "Status", .type = AMXC_VAR_ID_CSTRING },
     { .name = "LastChange", .type = AMXC_VAR_ID_UINT32  },
-    { .name = "PONMode", .type = AMXC_VAR_ID_CSTRING }
+    { .name = "PONMode", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "SFPReferenceList", .type = AMXC_VAR_ID_CSV_STRING }
 };
 
 static const param_info_t GEM_PORT_PARAMS[] = {

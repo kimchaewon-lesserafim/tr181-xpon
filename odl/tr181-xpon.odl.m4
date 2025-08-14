@@ -36,6 +36,8 @@
 requires "NetModel.";
 
 import "${name}.so" as "${name}";
+# mod-dmext is needed for csv_values_matches_regexp() among others.
+import "mod-dmext.so";
 ifdef(`CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS',import "mod-dmstats.so";)
 import "mod-netmodel.so" as "${mod_name}";
 

@@ -12,6 +12,7 @@
 
 | Abbreviation | Meaning                               |
 | :----------- | :------------------------------------ |
+| BBF          | Broadband Forum                       |
 | DM           | data model                            |
 | IF           | interface                             |
 | IPC          | interprocess communication            |
@@ -23,6 +24,13 @@
 | UNI          | User Network Interface                |
 | US           | user space                            |
 | VEIP         | Virtual Ethernet Interface Point      |
+
+
+## Limitations
+
+### Max 1 item in SFPReferenceList
+
+According to the BBF DM, `Device.XPON.ONU.{i}.ANI.{i}.SFPReferenceList` is a list. `tr181-xpon` supports max 1 element.
 
 ## Architecture
 
@@ -263,6 +271,11 @@ For a multi-managed ONU it must be possible to select the IF to the non-OMCI man
 
 A vendor module can call `pon_cfg_get_param_value()` to get the value of that parameter. The vendor PON/OMCI stack should offer a way to configure this selection. Then the vendor module can do this selection depending on the value of `UsePPTPEthernetUNIasIFtoNonOmciDomain`.
 
+### SFPReferenceList of ANI
+
+An ANI has a parameter called `SFPReferenceList` in the BBF TR-181 DM: `Device.XPON.ONU.{i}.ANI.{i}.SFPReferenceList`.
+
+If `SFPReferenceList` is a non-empty string referring to an `SFPs.SFPCage` instance, `tr181-xpon` sets `Device.XPON.ONU.{i}.ANI.{i}.Status` to "NotPresent" if the SFP is not present or if its PON mode does not match the PON of the ANI. The ANI reports its it PON mode in `Device.XPON.ONU.{i}.ANI.{i}.PONMode`. The PON mode of the SFP can be derived from `Device.SFPs.SFPCage.{i}.SFPType`.
 
 ## Tests
 
@@ -288,6 +301,12 @@ Compile and install it in a non-root container shell:
 cd mod_sahtrace
 make
 sudo -E make install
+```
+
+Also build and install `mod-dmext`. Clone the repo with:
+
+```
+git clone git@gitlab.com:prpl-foundation/components/core/modules/mod_dmext.git
 ```
 
 ### Unit tests

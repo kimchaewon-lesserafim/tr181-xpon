@@ -82,6 +82,7 @@
 
 /* Own headers */
 #include "ani.h"            /* ani_append_tc_authentication() */
+#include "ani_sfp.h"        /* ani_sfp_handle_param_value() */
 #include "dm_actions.h"     /* dm_actions_set_ignore_param_reads() */
 #include "dm_info.h"
 #include "xpon_mngr.h"      /* xpon_mngr_get_dm() */
@@ -428,6 +429,9 @@ exit:
  * @param[in,out] transaction  transaction to add set value actions to
  * @param[in] params           htable with values for one or more params of an object
  * @param[in] id               object ID
+ * @param[in] object           the object to set params for. This is NULL if the
+ *                             object still needs to be created, i.e. if this function
+ *                             is called by add_instance().
  *
  * The function iterates over all elements in @a params. It adds a set value
  * action to @a transaction for each known element.
@@ -436,7 +440,8 @@ exit:
  */
 static bool add_params_to_transaction(amxd_trans_t* transaction,
                                       const amxc_var_t* const params,
-                                      object_id_t id) {
+                                      object_id_t id,
+                                      const amxd_object_t* object) {
     bool rv = false;
 
     const amxc_htable_t* const params_table = amxc_var_constcast(amxc_htable_t, params);
@@ -491,6 +496,14 @@ static bool add_params_to_transaction(amxd_trans_t* transaction,
                          "%s: type of parameter %s: %d != expected=%d",
                          obj_info->name, key, amxc_var_type_of(param_value),
                          single_param->type);
+
+        if(obj_id_ani == id) {
+            /**
+             * Possibly override one of the parameter values if the object is an
+             * ANI.
+             */
+            ani_sfp_handle_param_value(object, single_param->name, param_value);
+        }
 
         rc = amxd_trans_set_param(transaction, key, param_value);
         when_failed_trace(rc, end_of_loop, ERROR,
@@ -638,7 +651,7 @@ static bool add_instance(const dm_action_info_t* const info) {
                       "Failed to add value for key to transaction (rc=%d)", rc);
 
     if(info->params) {
-        add_params_to_transaction(&transaction, info->params, info->obj_id);
+        add_params_to_transaction(&transaction, info->params, info->obj_id, NULL);
     }
 
     if(obj_info->has_rw_enable) {
@@ -872,7 +885,7 @@ int dm_change_object(const amxc_var_t* const args) {
                       "Failed to select %s for transaction (status=%d)",
                       info.path, status);
 
-    add_params_to_transaction(&transaction, info.params, info.obj_id);
+    add_params_to_transaction(&transaction, info.params, info.obj_id, object);
 
     if(info.obj_id == obj_id_onu) {
         if(object->priv == NULL) {
