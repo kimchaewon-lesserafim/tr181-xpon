@@ -77,21 +77,17 @@
 #include <stdint.h>
 
 /* Other libraries' headers */
-#include <amxc/amxc.h> /* amxc_var_t */
+#include <amxc/amxc.h>        /* amxc_var_t */
+#include <amxp/amxp_signal.h> /* needed by amxd_types.h */
+#include <amxd/amxd_types.h>  /* amxd_object_t */
 
-/**
- * Type of private data attached to an interface object.
- *
- * @last_change: timestamp indicating when Status changed the last time.
- *               Expressed in seconds since startup.
- */
-typedef struct _object_intf_priv {
-    uint32_t last_change;
-} object_intf_priv_t;
+/* Own headers */
+#include "dm_info.h" /* object_id_t */
 
-
-void oipriv_attach_private_data(const amxc_var_t* const data);
-void oipriv_delete_private_data(object_intf_priv_t* priv);
-void oipriv_update_last_change(const amxc_var_t* const data);
+void oipriv_attach_private_data(amxd_object_t* object, const char* path,
+                                uint32_t index, object_id_t oid);
+void oipriv_delete_private_data(amxd_object_t* object, object_id_t oid);
+void oipriv_update_last_change(amxd_object_t* object, object_id_t oid);
+uint32_t oipriv_get_last_change(const amxd_object_t* object, const char* path);
 
 #endif

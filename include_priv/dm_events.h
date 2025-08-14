@@ -92,13 +92,19 @@ void _ani_enable_changed(const char* const event_name,
                          const amxc_var_t* const event_data,
                          void* const priv);
 
-void _interface_object_added(const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             void* const priv);
+void _ethernet_uni_added(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
+void _ani_added(const char* const event_name,
+                const amxc_var_t* const event_data,
+                void* const priv);
 
-void _status_changed(const char* const event_name,
-                     const amxc_var_t* const event_data,
-                     void* const priv);
+void _ethernet_uni_status_changed(const char* const event_name,
+                                  const amxc_var_t* const event_data,
+                                  void* const priv);
+void _ani_status_changed(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
 
 void _password_changed(const char* const event_name,
                        const amxc_var_t* const event_data,

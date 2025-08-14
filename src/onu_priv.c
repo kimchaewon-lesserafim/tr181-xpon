@@ -64,15 +64,30 @@
 #include "onu_priv.h"
 
 /* System headers */
+#include <stdbool.h>
 #include <stdlib.h> /* calloc(), free() */
+
+/* Other libraries' headers */
+#include <amxc/amxc_macros.h>
 
 /* Own headers */
 #include "xpon_trace.h"
 
 /**
+ * Struct with dummy field.
+ *
+ * tr181-xpon is only interested if private data is attached to an ONU instance.
+ * The actual content is don't care.
+ */
+typedef struct _onu_priv {
+    bool dummy;
+} onu_priv_t;
+
+
+/**
  * Attach private data to the ONU instance.
  *
- * @param[in] object: the ONU instance
+ * @param[in,out] object: the ONU instance
  */
 void onu_priv_attach_private_data(amxd_object_t* const object) {
     when_null_trace(object, exit, ERROR, "object is NULL");
@@ -86,9 +101,17 @@ exit:
     return;
 }
 
-void onu_priv_delete_private_data(onu_priv_t* priv) {
-    if(priv) {
-        free(priv);
-    }
+/**
+ * Delete private data of an ONU instance.
+ *
+ * @param[in,out] object: the ONU instance
+ */
+void onu_priv_delete_private_data(amxd_object_t* const object) {
+    when_null(object, exit);
+    when_null(object->priv, exit);
+    onu_priv_t* priv = (onu_priv_t*) object->priv;
+    free(priv);
+    object->priv = NULL;
+exit:
+    return;
 }
-

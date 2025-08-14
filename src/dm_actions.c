@@ -76,8 +76,8 @@
 
 /* Own headers */
 #include "ani.h"              /* ani_strip_tc_authentication() */
-#include "object_intf_priv.h" /* object_intf_priv_t */
-#include "onu_priv.h"         /* onu_priv_t */
+#include "object_intf_priv.h" /* oipriv_get_last_change() */
+#include "onu_priv.h"         /* onu_priv_delete_private_data() */
 #include "password.h"         /* passwd_check_password() */
 #include "pon_ctrl.h"         /* pon_ctrl_get_param_values() */
 #include "utils_time.h"       /* time_get_system_uptime() */
@@ -252,32 +252,30 @@ amxd_status_t _lastchange_on_read(amxd_object_t* const object,
                                   UNUSED const amxc_var_t* const args,
                                   amxc_var_t* const retval,
                                   UNUSED void* priv_unused) {
-    amxd_status_t rv = amxd_status_unknown_error;
-    object_intf_priv_t* priv = NULL;
+    amxd_status_t rv = amxd_status_invalid_action;
     uint32_t since_change = 0;
-    uint32_t uptime = 0;
     char* path = NULL;
 
-    if(reason != action_param_read) {
-        SAH_TRACEZ_WARNING(ME, "wrong reason, expected action_param_read(%d) got %d",
-                           action_param_read, reason);
-        rv = amxd_status_invalid_action;
-        goto exit;
-    }
+    when_true_trace(reason != action_param_read, exit, WARNING,
+                    "wrong reason, expected action_param_read(%d) got %d",
+                    action_param_read, reason);
 
+    rv = amxd_status_unknown_error;
     when_null_trace(object, skip, ERROR, "object can not be NULL");
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
+    when_null_trace(path, exit, ERROR, "Failed to get path");
     /**
      * This function is called when the object with the LastChange parameter is
      * is being created. Then 'object->priv' is still NULL. Therefore do not log
      * an error if 'object->priv' is NULL.
      */
     when_null_trace(object->priv, skip, DEBUG, "object %s has no private data", path);
-    priv = (object_intf_priv_t*) object->priv;
-    uptime = time_get_system_uptime();
-    when_true_trace(uptime < priv->last_change, skip, ERROR,
+
+    const uint32_t uptime = time_get_system_uptime();
+    const uint32_t last_change = oipriv_get_last_change(object, path);
+    when_true_trace(uptime < last_change, skip, ERROR,
                     "uptime is smaller than LastChange");
-    since_change = uptime - priv->last_change;
+    since_change = uptime - last_change;
     rv = amxd_status_ok;
 
 skip:
@@ -290,18 +288,12 @@ exit:
     return rv;
 }
 
-typedef enum _private_data_type {
-    private_data_for_onu = 0,
-    private_data_for_object_interface
-} private_data_type_t;
-
-
 /**
  * Helper function called when certain instances are deleted.
  *
- * @param[in] object: the object/instance being destroyed
+ * @param[in,out] object: the object/instance being destroyed
  * @param[in] reason: this must be 'action_object_destroy'
- * @param[in] private_data_type: type of the private data to be destroyed
+ * @param[in] oid: oid of @a object
  *
  * The function deletes the private data attached to the instance.
  *
@@ -309,34 +301,36 @@ typedef enum _private_data_type {
  */
 static amxd_status_t object_destroyed_common(amxd_object_t* object,
                                              amxd_action_t reason,
-                                             private_data_type_t private_data_type) {
+                                             object_id_t oid) {
 
-    amxd_status_t rv = amxd_status_unknown_error;
+    amxd_status_t rv = amxd_status_invalid_function_argument;
     char* path = NULL;
 
-    if(reason != action_object_destroy) {
-        SAH_TRACEZ_WARNING(ME, "Wrong reason, expected action_object_destroy(%d) got %d",
-                           action_object_destroy, reason);
-        rv = amxd_status_invalid_action;
-        goto exit;
-    }
-
+    when_false(obj_id_onu == oid || obj_id_ethernet_uni == oid || obj_id_ani == oid,
+               exit);
     when_null_trace(object, exit, ERROR, "object is NULL");
+
+    rv = amxd_status_invalid_action;
+    when_false_trace(action_object_destroy == reason, exit, WARNING,
+                     "Wrong reason, expected action_object_destroy(%d) got %d",
+                     action_object_destroy, reason);
+
+    rv = amxd_status_unknown_error;
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(object->priv, exit, WARNING,
                     "object %s has no private data", path);
     SAH_TRACEZ_DEBUG(ME, "Delete private data of %s", path);
-    switch(private_data_type) {
-    case private_data_for_onu:
-        onu_priv_delete_private_data((onu_priv_t*) object->priv);
+    switch(oid) {
+    case obj_id_onu:
+        onu_priv_delete_private_data(object);
         break;
-    case private_data_for_object_interface:
-        oipriv_delete_private_data((object_intf_priv_t*) object->priv);
+    case obj_id_ethernet_uni: /* FALLTHRU */
+    case obj_id_ani:
+        oipriv_delete_private_data(object, oid);
         break;
     default:
         break;
     }
-    object->priv = NULL;
     rv = amxd_status_ok;
 
 exit:
@@ -363,12 +357,11 @@ amxd_status_t _onu_destroyed(amxd_object_t* object,
                              UNUSED amxc_var_t* const retval,
                              UNUSED void* priv_unused) {
 
-    return object_destroyed_common(object, reason, private_data_for_onu);
+    return object_destroyed_common(object, reason, obj_id_onu);
 }
 
-
 /**
- * Called if an instance of an object interface is destroyed.
+ * Called if an EthernetUNI instance is destroyed.
  *
  * @param[in] object: the object/instance being destroyed
  * @param[in] reason: this must be 'action_object_destroy'
@@ -377,17 +370,35 @@ amxd_status_t _onu_destroyed(amxd_object_t* object,
  *
  * @return amxd_status_ok (=0) upon success, another value in case of an error
  */
-amxd_status_t _interface_object_destroyed(amxd_object_t* object,
-                                          UNUSED amxd_param_t* param,
-                                          amxd_action_t reason,
-                                          UNUSED const amxc_var_t* const args,
-                                          UNUSED amxc_var_t* const retval,
-                                          UNUSED void* priv_unused) {
+amxd_status_t _ethernet_uni_destroyed(amxd_object_t* object,
+                                      UNUSED amxd_param_t* param,
+                                      amxd_action_t reason,
+                                      UNUSED const amxc_var_t* const args,
+                                      UNUSED amxc_var_t* const retval,
+                                      UNUSED void* priv_unused) {
 
-    return object_destroyed_common(object, reason,
-                                   private_data_for_object_interface);
+    return object_destroyed_common(object, reason, obj_id_ethernet_uni);
 }
 
+/**
+ * Called if an ANI instance is destroyed.
+ *
+ * @param[in] object: the object/instance being destroyed
+ * @param[in] reason: this must be 'action_object_destroy'
+ *
+ * The function deletes the private data attached to the instance.
+ *
+ * @return amxd_status_ok (=0) upon success, another value in case of an error
+ */
+amxd_status_t _ani_destroyed(amxd_object_t* object,
+                             UNUSED amxd_param_t* param,
+                             amxd_action_t reason,
+                             UNUSED const amxc_var_t* const args,
+                             UNUSED amxc_var_t* const retval,
+                             UNUSED void* priv_unused) {
+
+    return object_destroyed_common(object, reason, obj_id_ani);
+}
 
 /**
  * Called if Password parameter of an ANI instance is changed.
