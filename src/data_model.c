@@ -613,7 +613,7 @@ static bool add_instance(const dm_action_info_t* const info) {
                     "obj_info is NULL for obj_id=%d", info->obj_id);
 
     const bool rv2 = prepare_adding_instance(info->path, info->index, &templ);
-    when_false(rv2, exit);
+    when_false(rv2, exit_no_cleanup);
 
     amxd_dm_t* const dm = xpon_mngr_get_dm();
     when_null(dm, exit_no_cleanup);
