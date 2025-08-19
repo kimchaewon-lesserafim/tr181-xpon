@@ -77,9 +77,12 @@
 /* Other libraries' headers */
 #include <amxc/amxc.h>
 #include <amxp/amxp.h> /* amxp_timers_calculate() */
+#include <amxm/amxm.h> /* amxm_execute_function() */
 
 /* Own headers */
 #include "xpon_trace.h"
+
+static const char* const MOD_PON_STAT = "pon_stat";
 
 /**
  * Handle amxp timers if SIGALRM occurs.
@@ -139,5 +142,15 @@ bool read_sig_alarm(void) {
 void handle_events(void) {
     while(amxp_signal_read() == 0) {
     }
+}
+
+void call_xpon_mngr_pon_stat_function(const char* const func_name, amxc_var_t* args) {
+    amxc_var_t ret;
+    amxc_var_init(&ret);
+
+    const int rc =
+        amxm_execute_function("self", MOD_PON_STAT, func_name, args, &ret);
+    assert_int_equal(rc, 0);
+    amxc_var_clean(&ret);
 }
 

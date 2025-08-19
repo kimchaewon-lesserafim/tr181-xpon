@@ -65,7 +65,10 @@
 
 #include <stdbool.h>
 
+#include <amxc/amxc_variant.h>
+
 bool read_sig_alarm(void);
 void handle_events(void);
+void call_xpon_mngr_pon_stat_function(const char* const func_name, amxc_var_t* args);
 
 #endif
