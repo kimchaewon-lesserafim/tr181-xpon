@@ -60,6 +60,7 @@ int test_teardown(void** state);
 
 void test_start_plugin(void** state);
 void test_invoke_main_entry_point_with_invalid_reason(void** state);
+void test_invoke_main_entry_point_with_invalid_args(void** state);
 void test_stop_plugin(void** state);
 
 #endif // __TEST_START_STOP_H__

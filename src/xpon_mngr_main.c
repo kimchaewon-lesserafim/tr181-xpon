@@ -107,6 +107,9 @@ int _xpon_mngr_main(int reason,
     switch(reason) {
 
     case AMXO_START:
+        when_null(dm, exit);
+        when_null(parser, exit);
+
         s_app.dm = dm;
         s_app.parser = parser;
 
@@ -153,10 +156,10 @@ int _xpon_mngr_main(int reason,
     }
 
 exit:
-    if(!success) {
-        do_cleanup();
-    }
+    when_true(success, exit_now);
+    do_cleanup();
 
+exit_now:
     return rc;
 }
 
