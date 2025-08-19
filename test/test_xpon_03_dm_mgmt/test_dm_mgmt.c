@@ -63,7 +63,6 @@
 #include <amxc/amxc_macros.h>
 #include <amxp/amxp_signal.h>           /* to satisfy amxo.h */
 #include <amxo/amxo.h>
-#include <amxm/amxm.h>                  /* amxm_execute_function() */
 #include <amxd/amxd_object_parameter.h> /* amxd_object_get_param() */
 
 /* Own headers */
@@ -73,8 +72,6 @@
 #include "dm_events.h"  /* _onu_enable_changed() */
 #include "xpon_trace.h"
 #include "../common/common_functions.h"
-
-#define MOD_PON_STAT "pon_stat"
 
 static const char* const NAME_PARAMETER = "Name";
 
@@ -141,16 +138,6 @@ int test_teardown(UNUSED void** state) {
     amxd_dm_clean(&dm);
 
     return 0;
-}
-
-static void call_xpon_mngr_pon_stat_function(const char* const func_name, amxc_var_t* args) {
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-
-    const int rc =
-        amxm_execute_function("self", MOD_PON_STAT, func_name, args, &ret);
-    assert_int_equal(rc, 0);
-    amxc_var_clean(&ret);
 }
 
 static void test_adding_ONU_instance_common(const char* func_name) {

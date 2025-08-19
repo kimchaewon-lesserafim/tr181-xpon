@@ -62,12 +62,12 @@
 #include <string.h>  /* strcmp() */
 
 /* Other libraries' headers */
-#include <amxc/amxc.h>        /* to satisfy amxp_signal.h */
+#include <amxc/amxc.h>                  /* to satisfy amxp_signal.h */
 #include <amxc/amxc_macros.h>
-#include <amxp/amxp_signal.h> /* to satisfy amxo.h */
+#include <amxp/amxp_signal.h>           /* to satisfy amxo.h */
 #include <amxo/amxo.h>
-#include <amxm/amxm.h>        /* amxm_module_t */
-#include <amxd/amxd_object_parameter.h>
+#include <amxm/amxm.h>                  /* amxm_module_t */
+#include <amxd/amxd_object_parameter.h> /* amxd_object_get_param() */
 
 /* Own headers */
 #include "../common/common_functions.h"
@@ -79,7 +79,6 @@
 #include "xpon_trace.h"
 
 #define MOD_PON_CTRL "pon_ctrl"
-#define MOD_PON_STAT "pon_stat"
 
 #undef ME
 #define ME "runtest"
@@ -222,16 +221,6 @@ static const func_info_t MOD_PON_CTRL_FUNCS[] = {
     { .name = "get_list_of_instances", .cb = get_list_of_instances },
     { .name = "get_object_content", .cb = get_object_content }
 };
-
-static void call_xpon_mngr_pon_stat_function(const char* const func_name, amxc_var_t* args) {
-    amxc_var_t ret;
-    amxc_var_init(&ret);
-
-    const int rc =
-        amxm_execute_function("self", MOD_PON_STAT, func_name, args, &ret);
-    assert_int_equal(rc, 0);
-    amxc_var_clean(&ret);
-}
 
 static const char* const PATH_TO_GEM_PORT_OBJECT = "XPON.ONU.1.ANI.1.TC.GEM.Port";
 static const uint32_t GEM_PORT_TEST_INDEX = 1;
