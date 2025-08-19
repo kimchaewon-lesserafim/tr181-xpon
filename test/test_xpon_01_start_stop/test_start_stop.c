@@ -128,6 +128,14 @@ void test_invoke_main_entry_point_with_invalid_reason(UNUSED void** state) {
     assert_int_equal(rc, 0);
 }
 
+void test_invoke_main_entry_point_with_invalid_args(UNUSED void** state) {
+    int rc = _xpon_mngr_main(0, &dm, NULL);
+    assert_int_equal(rc, 1);
+
+    rc = _xpon_mngr_main(0, NULL, &parser);
+    assert_int_equal(rc, 1);
+}
+
 void test_stop_plugin(UNUSED void** state) {
     const int rc = _xpon_mngr_main(1, &dm, &parser);
     assert_int_equal(rc, 0);
