@@ -262,6 +262,10 @@ amxd_status_t _lastchange_on_read(amxd_object_t* const object,
 
     rv = amxd_status_unknown_error;
     when_null_trace(object, skip, ERROR, "object can not be NULL");
+
+    const amxd_object_type_t type = amxd_object_get_type(object);
+    when_true_status(amxd_object_template == type, exit, rv = amxd_status_ok);
+
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "Failed to get path");
     /**
@@ -314,6 +318,9 @@ static amxd_status_t object_destroyed_common(amxd_object_t* object,
     when_false_trace(action_object_destroy == reason, exit, WARNING,
                      "Wrong reason, expected action_object_destroy(%d) got %d",
                      action_object_destroy, reason);
+
+    const amxd_object_type_t type = amxd_object_get_type(object);
+    when_true_status(amxd_object_template == type, exit, rv = amxd_status_ok);
 
     rv = amxd_status_unknown_error;
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
