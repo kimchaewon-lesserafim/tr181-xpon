@@ -66,5 +66,6 @@
 #include <stdbool.h>
 
 bool read_sig_alarm(void);
+void handle_events(void);
 
 #endif
