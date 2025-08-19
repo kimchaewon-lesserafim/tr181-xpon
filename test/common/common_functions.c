@@ -136,3 +136,8 @@ bool read_sig_alarm(void) {
     return alarm_read;
 }
 
+void handle_events(void) {
+    while(amxp_signal_read() == 0) {
+    }
+}
+
