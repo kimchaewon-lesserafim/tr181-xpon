@@ -191,19 +191,19 @@ amxd_status_t _read_param(amxd_object_t* object,
 
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "path is NULL");
-    const object_id_t obj_id = dm_get_object_id(path);
-    when_true_trace(obj_id == oid_unknown, exit, ERROR,
+    const object_id_t oid = dm_get_object_id(path);
+    when_true_trace(oid == oid_unknown, exit, ERROR,
                     "path=%s: unknown object", path);
 
     SAH_TRACEZ_DEBUG(ME, "path=%s param=%s", path, param_name);
 
 #if !defined(SUPPORT_PM_OBJECTS)
     /* Do not query the parameters of the PM objects */
-    if((oid_ani_tc_pm_omci == obj_id) ||
-       (oid_ani_tc_pm_phy == obj_id) ||
-       (oid_ani_tc_pm_gem == obj_id) ||
-       (oid_ani_tc_pm_ploam == obj_id) ||
-       (oid_ani_tc_gem_port_pm == obj_id)) {
+    if((oid_ani_tc_pm_omci == oid) ||
+       (oid_ani_tc_pm_phy == oid) ||
+       (oid_ani_tc_pm_gem == oid) ||
+       (oid_ani_tc_pm_ploam == oid) ||
+       (oid_ani_tc_gem_port_pm == oid)) {
         SAH_TRACEZ_DEBUG(ME, "%s: this PM object is not supported", path);
         rv = 0; /* success */
         goto exit;
