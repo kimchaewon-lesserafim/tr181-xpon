@@ -72,23 +72,11 @@
  * checked if the ONU is enabled according to the persistency data.
  */
 
-#include <stdbool.h>
-
 #include <amxc/amxc.h>        /* Needed by amxd_object.h */
 #include <amxp/amxp.h>        /* Needed by amxd_object.h */
 #include <amxd/amxd_object.h> /* amxd_object_t */
 
-/**
- * Struct with dummy field.
- *
- * tr181-xpon is only interested if private data is attached to an ONU instance.
- * The actual content is don't care.
- */
-typedef struct _onu_priv {
-    bool dummy;
-} onu_priv_t;
-
 void onu_priv_attach_private_data(amxd_object_t* const object);
-void onu_priv_delete_private_data(onu_priv_t* priv);
+void onu_priv_delete_private_data(amxd_object_t* const object);
 
 #endif

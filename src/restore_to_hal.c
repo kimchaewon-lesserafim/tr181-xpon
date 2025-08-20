@@ -193,7 +193,7 @@ static void handle_rth_tasks(amxp_timer_t* timer, UNUSED void* priv) {
         path = amxc_string_get(&task->path, 0);
         id = dm_get_object_id(path);
         SAH_TRACEZ_DEBUG(ME, "path='%s'", path);
-        if(obj_id_onu == id) {
+        if(oid_onu == id) {
             n_ethernet_unis = dm_get_nr_of_ethernet_uni_instances(path);
             n_anis = dm_get_nr_of_ani_instances(path);
             SAH_TRACEZ_DEBUG(ME, "path='%s' n_ethernet_unis=%d n_anis=%d cntr=%d",

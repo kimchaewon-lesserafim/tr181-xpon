@@ -18,7 +18,7 @@ clean:
 
 coverage: $(OBJDIR)/$(COVERREPORT)/
 	@cd $(OBJDIR) && \
-	for i in $$(find . -type f -iname "*.o" | grep -v test_); do \
+	for i in $$(find . -type f -iname "*.o" | grep -v test_ | grep -v common); do \
 		gcov -c -b -f --long-file-names --preserve-paths $$i > /dev/null; \
     done
 	@cd $(OBJDIR) && for i in $$(find . -name "*.h.gcov"); do rm $$i > /dev/null; done

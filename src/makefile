@@ -21,20 +21,15 @@ OBJECTS := $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 CFLAGS += -Werror -Wall -Wextra \
           -Wformat=2 -Wshadow \
           -Wwrite-strings -Wredundant-decls \
-          -Wno-attributes \
+          -Wmissing-declarations -Wno-attributes \
           -Wno-format-nonliteral \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
           -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 
-# Many plugins use following flag. I put it in comment because I do not always
-# provide a declaration. E.g. there's no declaration for _onu_enable_changed().
-# IMO that's not a problem as it's not needed.
-#CFLAGS += -Wmissing-declarations
-
 ifeq ($(CC_NAME),g++)
 CFLAGS += -std=c++2a
 else
-CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=c11
+CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=gnu11
 endif
 
 ifneq ($(CONFIG_SAH_AMX_TR181_XPON_MAX_ONUS),)

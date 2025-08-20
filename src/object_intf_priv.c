@@ -64,91 +64,196 @@
 #include "object_intf_priv.h"
 
 /* System headers */
-#include <stdint.h>
 #include <stdlib.h> /* calloc(), free() */
 
 /* Other libraries' headers */
-
-/**
- * Include amxp.h to avoid following compile error:
- *
- * In file included from /usr/include/amxd/amxd_object_hierarchy.h:70,
- *                  from private_object.c:7:
- * /usr/include/amxd/amxd_types.h:266:5: error: unknown type name ‘amxp_signal_mngr_t’
- */
-#include <amxp/amxp.h>
-#include <amxd/amxd_object_hierarchy.h> /* amxd_object_get_instance() */
+#include <amxc/amxc_macros.h>       /* when_null() */
+#include <amxp/amxp_slot.h>         /* needed by amxb_types.h */
+#include <amxb/amxb_types.h>        /* amxb_subscription_t */
+#include <amxb/amxb_subscription.h> /* amxb_subscription_delete() */
 
 /* Own headers */
-#include "xpon_mngr.h"                  /* xpon_mngr_get_dm() */
-#include "utils_time.h"                 /* time_get_system_uptime() */
+#include "ani_priv.h"   /* ani_priv_t */
+#include "utils_time.h" /* time_get_system_uptime() */
 #include "xpon_trace.h"
 
 
-static object_intf_priv_t* create_priv(void) {
-    object_intf_priv_t* priv = calloc(1, sizeof(object_intf_priv_t));
-    when_null_trace(priv, exit, ERROR, "Failed to create object_intf_priv_t");
-    priv->last_change = time_get_system_uptime();
+typedef struct _uni_priv {
+    uint32_t last_change;
+} uni_priv_t;
 
+static void attach_uni_priv(amxd_object_t* object, uint32_t now) {
+    uni_priv_t* const priv = (uni_priv_t*) calloc(1, sizeof(uni_priv_t));
+    when_null_trace(priv, exit, ERROR, "Failed to create uni_priv_t");
+    object->priv = priv;
+    priv->last_change = now;
 exit:
-    return priv;
+    return;
+}
+
+static void attach_ani_priv(amxd_object_t* object, uint32_t now) {
+    ani_priv_t* const priv = (ani_priv_t*) calloc(1, sizeof(ani_priv_t));
+    when_null_trace(priv, exit, ERROR, "Failed to create ani_priv_t");
+    object->priv = priv;
+    priv->object = object;
+    priv->last_change = now;
+exit:
+    return;
 }
 
 /**
- * Attach private data to interface object referred by @a data.
+ * Create and attach private data to interface object.
  *
- * @param[in] data: event data. It has the path and the index of the instance
- *                  just added.
+ * @param[in,out] object: object to which this function must attach private data
+ * @param[in] oid: oid of @a object
  *
- * tr181-xpon calls this function if an EthernetUNI or ANI instance is added
- * to attach private data to the instance.
+ * tr181-xpon calls this function if an EthernetUNI or ANI instance is added.
  */
-void oipriv_attach_private_data(const amxc_var_t* const data) {
+void oipriv_attach_private_data(amxd_object_t* object, const char* path,
+                                uint32_t index, object_id_t oid) {
+    when_null(object, exit);
+    when_not_null_trace(object->priv, exit, ERROR, "%s.%d already has private data",
+                        path, index);
+    const uint32_t now = time_get_system_uptime();
+    switch(oid) {
+    case oid_ethernet_uni:
+        attach_uni_priv(object, now);
+        break;
+    case oid_ani:
+        attach_ani_priv(object, now);
+        break;
+    default:
+        break;
+    }
+exit:
+    return;
+}
 
-    const char* const path = GETP_CHAR(data, "path");
-    const uint32_t index = GET_UINT32(data, "index");
-    SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, index);
+static void delete_uni_priv(amxd_object_t* object) {
+    uni_priv_t* priv = (uni_priv_t*) object->priv;
+    if(priv) {
+        free(priv);
+    }
+    object->priv = NULL;
+}
 
-    amxd_dm_t* const dm = xpon_mngr_get_dm();
-    const amxd_object_t* const obj = amxd_dm_signal_get_object(dm, data);
-    amxd_object_t* const inst = amxd_object_get_instance(obj, NULL, index);
-    when_null_trace(inst, exit, ERROR, "Failed to get instance");
-    object_intf_priv_t* const priv = create_priv();
-    when_null_trace(priv, exit, ERROR, "Failed to create object_intf_priv_t");
-    inst->priv = priv;
+static void delete_ani_priv(amxd_object_t* object) {
+    ani_priv_t* priv = (ani_priv_t*) object->priv;
+    if(priv) {
+        if(priv->sfp_reference) {
+            free(priv->sfp_reference);
+        }
+        if(priv->sfp_subscription) {
+            amxb_subscription_delete(&priv->sfp_subscription);
+        }
+        free(priv);
+    }
+    object->priv = NULL;
+}
+
+/**
+ * Delete private data of an interface object.
+ *
+ * @param[in,out] object: object for which this function must delete the private
+ *                        data
+ * @param[in] oid: oid of @a object
+ *
+ * tr181-xpon calls this function if an EthernetUNI or ANI instance is deleted.
+ */
+void oipriv_delete_private_data(amxd_object_t* object, object_id_t oid) {
+    when_null(object, exit);
+    when_null(object->priv, exit);
+    switch(oid) {
+    case oid_ethernet_uni:
+        delete_uni_priv(object);
+        break;
+    case oid_ani:
+        delete_ani_priv(object);
+        break;
+    default:
+        break;
+    }
 
 exit:
     return;
 }
 
-void oipriv_delete_private_data(object_intf_priv_t* priv) {
-    if(priv) {
-        free(priv);
-    }
+static void uni_update_last_change(amxd_object_t* object, uint32_t now) {
+    uni_priv_t* const priv = (uni_priv_t*) object->priv;
+    priv->last_change = now;
+}
+
+static void ani_update_last_change(amxd_object_t* object, uint32_t now) {
+    ani_priv_t* const priv = (ani_priv_t*) object->priv;
+    priv->last_change = now;
 }
 
 /**
  * Update the last_change field in the private data of an interface object.
  *
- * @param[in] data: event data. It has the path of the interface object for
- *                  which this function must update the last_change field.
+ * @param[in,out] object: object for which this function must update the
+ *                        last_change field
+ * @param[in] oid: oid of @a object
  *
  * tr181-xpon calls this function if the Status parameter of an interface object
  * is changed.
  */
-void oipriv_update_last_change(const amxc_var_t* const data) {
-
-    const char* const path = GETP_CHAR(data, "path");
-    SAH_TRACEZ_DEBUG(ME, "path='%s'", path);
-
-    amxd_dm_t* const dm = xpon_mngr_get_dm();
-    const amxd_object_t* const obj = amxd_dm_signal_get_object(dm, data);
-    when_null_trace(obj->priv, exit, ERROR, "object %s has no private data", path);
-
-    object_intf_priv_t* const priv = (object_intf_priv_t* const) obj->priv;
-    priv->last_change = time_get_system_uptime();
-
+void oipriv_update_last_change(amxd_object_t* object, object_id_t oid) {
+    when_null(object, exit);
+    when_null(object->priv, exit);
+    const uint32_t now = time_get_system_uptime();
+    switch(oid) {
+    case oid_ethernet_uni:
+        uni_update_last_change(object, now);
+        break;
+    case oid_ani:
+        ani_update_last_change(object, now);
+        break;
+    default:
+        break;
+    }
 exit:
     return;
+}
+
+static uint32_t get_uni_last_change(const amxd_object_t* object) {
+    const uni_priv_t* const priv = (const uni_priv_t*) object->priv;
+    return priv->last_change;
+}
+
+static uint32_t get_ani_last_change(const amxd_object_t* object) {
+    const ani_priv_t* const priv = (const ani_priv_t*) object->priv;
+    return priv->last_change;
+}
+
+/**
+ * Get the timestamp when Status of an object last changed value.
+ *
+ * @param[in] object: object for which this function must return when its Status
+ *                    last changed value
+ * @param[in] path: path of @a object
+ *
+ * @return the timestamp when Status of an object last changed value
+ */
+uint32_t oipriv_get_last_change(const amxd_object_t* object, const char* path) {
+    uint32_t result = 0;
+    when_null(object, exit);
+    when_null(object->priv, exit);
+    when_null(path, exit);
+    const object_id_t oid = dm_get_object_id(path);
+    when_true_trace(oid != oid_ethernet_uni && oid != oid_ani, exit,
+                    ERROR, "path='%s': not EthernetUNI or ANI", path);
+    switch(oid) {
+    case oid_ethernet_uni:
+        result = get_uni_last_change(object);
+        break;
+    case oid_ani:
+        result = get_ani_last_change(object);
+        break;
+    default:
+        break;
+    }
+exit:
+    return result;
 }
 

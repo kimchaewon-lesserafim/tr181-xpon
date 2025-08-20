@@ -104,7 +104,8 @@ static const param_info_t ANI_PARAMS[] = {
     { .name = ENABLE_PARAM, .type = AMXC_VAR_ID_BOOL    },
     { .name = "Status", .type = AMXC_VAR_ID_CSTRING },
     { .name = "LastChange", .type = AMXC_VAR_ID_UINT32  },
-    { .name = "PONMode", .type = AMXC_VAR_ID_CSTRING }
+    { .name = "PONMode", .type = AMXC_VAR_ID_CSTRING },
+    { .name = "SFPReferenceList", .type = AMXC_VAR_ID_CSV_STRING }
 };
 
 static const param_info_t GEM_PORT_PARAMS[] = {
@@ -203,9 +204,9 @@ static const param_info_t TC_ALARMS_PARAMS[] = {
  *
  * The 'id' of the element at index 'i' must have 'i' as value.
  */
-const object_info_t OBJECT_INFO[obj_id_nbr] = {
+const object_info_t OBJECT_INFO[oid_nbr] = {
     {
-        .id = obj_id_onu,
+        .id = oid_onu,
         .name = "ONU",
         .generic_path = "XPON.ONU",
         .key_name = NAME_PARAM,
@@ -216,7 +217,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = true
     },
     {
-        .id = obj_id_software_image,
+        .id = oid_software_image,
         .name = "SoftwareImage",
         .generic_path = "XPON.ONU.x.SoftwareImage",
         .key_name = "ID",
@@ -228,7 +229,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ethernet_uni,
+        .id = oid_ethernet_uni,
         .name = "EthernetUNI",
         .generic_path = "XPON.ONU.x.EthernetUNI",
         .key_name = NAME_PARAM,
@@ -239,7 +240,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani,
+        .id = oid_ani,
         .name = "ANI",
         .generic_path = "XPON.ONU.x.ANI",
         .key_name = NAME_PARAM,
@@ -250,7 +251,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = true
     },
     {
-        .id = obj_id_gem_port,
+        .id = oid_gem_port,
         .name = "GEMPort",
         .generic_path = "XPON.ONU.x.ANI.x.TC.GEM.Port",
         .key_name = "PortID",
@@ -262,7 +263,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_transceiver,
+        .id = oid_transceiver,
         .name = "Transceiver",
         .generic_path = "XPON.ONU.x.ANI.x.Transceiver",
         .key_name = "ID",
@@ -274,7 +275,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_onu_activation,
+        .id = oid_ani_tc_onu_activation,
         .name = "ONUActivation",
         .generic_path = "XPON.ONU.x.ANI.x.TC.ONUActivation",
         .key_name = NULL,
@@ -285,7 +286,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_authentication,
+        .id = oid_ani_tc_authentication,
         .name = "Authentication",
         .generic_path = "XPON.ONU.x.ANI.x.TC.Authentication",
         .key_name = NULL,
@@ -296,7 +297,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_performance_thresholds,
+        .id = oid_ani_tc_performance_thresholds,
         .name = "PerformanceThresholds",
         .generic_path = "XPON.ONU.x.ANI.x.TC.PerformanceThresholds",
         .key_name = NULL,
@@ -307,7 +308,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_alarms,
+        .id = oid_ani_tc_alarms,
         .name = "TC.Alarms",
         .generic_path = "XPON.ONU.x.ANI.x.TC.Alarms",
         .key_name = NULL,
@@ -318,7 +319,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_pm_omci,
+        .id = oid_ani_tc_pm_omci,
         .name = "TC.PM.OMCI",
         .generic_path = "XPON.ONU.x.ANI.x.TC.PM.OMCI",
         .key_name = NULL,
@@ -329,7 +330,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_pm_phy,
+        .id = oid_ani_tc_pm_phy,
         .name = "TC.PM.PHY",
         .generic_path = "XPON.ONU.x.ANI.x.TC.PM.PHY",
         .key_name = NULL,
@@ -340,7 +341,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_pm_gem,
+        .id = oid_ani_tc_pm_gem,
         .name = "TC.PM.GEM",
         .generic_path = "XPON.ONU.x.ANI.x.TC.PM.GEM",
         .key_name = NULL,
@@ -351,7 +352,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_pm_ploam,
+        .id = oid_ani_tc_pm_ploam,
         .name = "TC.PM.PLOAM",
         .generic_path = "XPON.ONU.x.ANI.x.TC.PM.PLOAM",
         .key_name = NULL,
@@ -362,7 +363,7 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
         .has_rw_enable = false
     },
     {
-        .id = obj_id_ani_tc_gem_port_pm,
+        .id = oid_ani_tc_gem_port_pm,
         .name = "GEMPortPM",
         .generic_path = "XPON.ONU.x.ANI.x.TC.GEM.Port.x.PM",
         .key_name = NULL,
@@ -385,15 +386,15 @@ const object_info_t OBJECT_INFO[obj_id_nbr] = {
  * @return true on success, else false
  */
 bool dm_info_init(void) {
+    bool rv = false;
     uint32_t i;
-    for(i = 0; i < obj_id_nbr; ++i) {
-        if(OBJECT_INFO[i].id != i) {
-            SAH_TRACEZ_ERROR(ME, "OBJECT_INFO[%d].id=%d != %d",
-                             i, OBJECT_INFO[i].id, i);
-            return false;
-        }
+    for(i = 0; i < oid_nbr; ++i) {
+        when_false_trace(OBJECT_INFO[i].id == i, exit, ERROR,
+                         "OBJECT_INFO[%d].id=%d != %d", i, OBJECT_INFO[i].id, i);
     }
-    return true;
+    rv = true;
+exit:
+    return rv;
 }
 
 /**
@@ -420,10 +421,11 @@ static bool dm_convert_to_generic_path(const char* path, amxc_string_t* generic_
     amxc_string_init(&input, 0);
     amxc_string_set(&input, path);
 
-    if(AMXC_STRING_SPLIT_OK != amxc_string_split_to_llist(&input, &list, '.')) {
-        SAH_TRACEZ_ERROR(ME, "Failed to split '%s'", path);
-        goto exit;
-    }
+    const amxc_string_split_status_t status =
+        amxc_string_split_to_llist(&input, &list, '.');
+
+    when_false_trace(AMXC_STRING_SPLIT_OK == status, exit, ERROR,
+                     "Failed to split '%s'", path);
 
     /* Remove the last elem from 'list' if it's numeric */
     amxc_llist_it_t* last_it = amxc_llist_get_last(&list);
@@ -441,10 +443,9 @@ static bool dm_convert_to_generic_path(const char* path, amxc_string_t* generic_
         }
     }
 
-    if(amxc_string_join_llist(generic_path, &list, '.') != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to generate generic path from '%s'", path);
-        goto exit;
-    }
+    const int rc = amxc_string_join_llist(generic_path, &list, '.');
+    when_failed_trace(rc, exit, ERROR, "Failed to generate generic path from '%s'", path);
+
     rv = true;
 
 exit:
@@ -462,28 +463,27 @@ exit_no_cleanup:
  * @param[in] path  object path, e.g., "XPON.ONU.1.SoftwareImage".
  *
  * Example: if @a path is "XPON.ONU.1.SoftwareImage", the function returns
- *          obj_id_software_image
+ *          oid_software_image
  *
- * @return one of the value of object_id_t smaller than obj_id_nbr upon
- *         success, else obj_id_unknown
+ * @return one of the value of object_id_t smaller than oid_nbr upon
+ *         success, else oid_unknown
  */
 object_id_t dm_get_object_id(const char* path) {
 
-    object_id_t id = obj_id_unknown;
+    object_id_t id = oid_unknown;
 
     amxc_string_t generic_path_str;
     amxc_string_init(&generic_path_str, 0);
 
-    if(!dm_convert_to_generic_path(path, &generic_path_str)) {
-        goto exit;
-    }
+    const bool rv = dm_convert_to_generic_path(path, &generic_path_str);
+    when_false(rv, exit);
 
     const char* const generic_path = amxc_string_get(&generic_path_str, 0);
     const size_t generic_path_len = strlen(generic_path);
 
     uint32_t i;
     size_t len;
-    for(i = 0; i < obj_id_nbr; ++i) {
+    for(i = 0; i < oid_nbr; ++i) {
         len = strlen(OBJECT_INFO[i].generic_path);
         if((generic_path_len == len) &&
            (strncmp(generic_path, OBJECT_INFO[i].generic_path, len) == 0)) {
@@ -498,12 +498,11 @@ exit:
 }
 
 const object_info_t* dm_get_object_info(object_id_t id) {
-    if(id < obj_id_nbr) {
-        return &OBJECT_INFO[id];
-    }
-
-    SAH_TRACEZ_ERROR(ME, "Invalid id [%d]", id);
-    return NULL;
+    const object_info_t* result = NULL;
+    when_false_trace(id < oid_nbr, exit, ERROR, "Invalid id [%d]", id);
+    result = &OBJECT_INFO[id];
+exit:
+    return result;
 }
 
 /**
@@ -519,11 +518,11 @@ const object_info_t* dm_get_object_info(object_id_t id) {
 bool dm_get_object_param_info(object_id_t id,
                               const param_info_t** param_info,
                               uint32_t* size) {
-    if(id < obj_id_nbr) {
-        *param_info = OBJECT_INFO[id].params;
-        *size = OBJECT_INFO[id].n_params;
-        return true;
-    }
-    SAH_TRACEZ_ERROR(ME, "Invalid id [%d]", id);
-    return false;
+    bool rv = false;
+    when_false_trace(id < oid_nbr, exit, ERROR, "Invalid id [%d]", id);
+    *param_info = OBJECT_INFO[id].params;
+    *size = OBJECT_INFO[id].n_params;
+    rv = true;
+exit:
+    return rv;
 }

@@ -63,6 +63,7 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_start_plugin),
         cmocka_unit_test(test_invoke_main_entry_point_with_invalid_reason),
+        cmocka_unit_test(test_invoke_main_entry_point_with_invalid_args),
         cmocka_unit_test(test_stop_plugin)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);

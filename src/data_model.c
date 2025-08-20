@@ -82,6 +82,7 @@
 
 /* Own headers */
 #include "ani.h"            /* ani_append_tc_authentication() */
+#include "ani_sfp.h"        /* ani_sfp_handle_param_value() */
 #include "dm_actions.h"     /* dm_actions_set_ignore_param_reads() */
 #include "dm_info.h"
 #include "xpon_mngr.h"      /* xpon_mngr_get_dm() */
@@ -124,7 +125,7 @@ static const char* ADD_OR_CHANGE_INST_ARGS_REQUIRED[ADD_OR_CHANGE_INST_N_ARGS_RE
  * - path:      object path of a singleton or template object
  * - index:     instance index for the instance of a template object. 0 if not
  *              applicable.
- * - obj_id:    object ID (derived from 'path' with dm_get_object_id())
+ * - oid:       object ID (derived from 'path' with dm_get_object_id())
  * - key_value: for an instance of a template object, it is the value of the
  *              unique key for that instance. The variant normally has a string
  *              or an uint32_t.
@@ -133,7 +134,7 @@ static const char* ADD_OR_CHANGE_INST_ARGS_REQUIRED[ADD_OR_CHANGE_INST_N_ARGS_RE
 typedef struct _dm_action_info {
     const char* path;
     uint32_t index;
-    object_id_t obj_id;
+    object_id_t oid;
     amxc_var_t* key_value;
     const amxc_var_t* params;
 } dm_action_info_t;
@@ -142,7 +143,7 @@ static void init_dm_action_info(dm_action_info_t* const info) {
 
     info->path = NULL;
     info->index = 0;
-    info->obj_id = obj_id_unknown;
+    info->oid = oid_unknown;
     info->key_value = NULL;
     info->params = NULL;
 }
@@ -152,19 +153,35 @@ static void init_dm_action_info(dm_action_info_t* const info) {
  */
 static amxd_object_t* dm_get_xpon_object(void) {
 
+    amxd_object_t* xpon = NULL;
+
     amxd_dm_t* const dm = xpon_mngr_get_dm();
-    if(!dm) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get DM");
-        return NULL;
-    }
+    when_null_trace(dm, exit, ERROR, "Failed to get DM");
 
+    xpon = amxd_dm_get_object(dm, "XPON");
+    when_null_trace(xpon, exit, ERROR, "Failed to get XPON object");
 
-    amxd_object_t* xpon = amxd_dm_get_object(dm, "XPON");
-    if(!xpon) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get XPON object");
-        return NULL;
-    }
+exit:
     return xpon;
+}
+
+/**
+ * Initialize the dm_mgmt part.
+ *
+ * The function only does a sanity check: it checks if it can access the XPON
+ * object.
+ *
+ * The plugin must call this function once at startup.
+ *
+ * @return true on success, else false
+ */
+bool dm_mgmt_init(void) {
+    bool rv = false;
+    const amxd_object_t* const xpon = dm_get_xpon_object();
+    when_null(xpon, exit);
+    rv = true;
+exit:
+    return rv;
 }
 
 /**
@@ -177,11 +194,10 @@ static amxd_object_t* dm_get_xpon_object(void) {
  */
 void dm_set_vendor_module(const char* name) {
 
-    amxd_object_t* xpon = dm_get_xpon_object();
+    amxd_object_t* const xpon = dm_get_xpon_object();
     when_null(xpon, exit);
-    if(amxd_object_set_value(cstring_t, xpon, "ModuleName", name)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to update XPON.ModuleName");
-    }
+    const amxd_status_t rc = amxd_object_set_value(cstring_t, xpon, "ModuleName", name);
+    when_failed_trace(rc, exit, ERROR, "Failed to update XPON.ModuleName");
 exit:
     return;
 }
@@ -191,11 +207,10 @@ exit:
  */
 void dm_set_module_error(void) {
 
-    amxd_object_t* xpon = dm_get_xpon_object();
+    amxd_object_t* const xpon = dm_get_xpon_object();
     when_null(xpon, exit);
-    if(amxd_object_set_value(bool, xpon, "ModuleError", true)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to set XPON.ModuleError to true");
-    }
+    const amxd_status_t rc = amxd_object_set_value(bool, xpon, "ModuleError", true);
+    when_failed_trace(rc, exit, ERROR, "Failed to set XPON.ModuleError to true");
 exit:
     return;
 }
@@ -231,7 +246,7 @@ exit:
  *
  * @a args must always have an entry with key 'path'. The function assigns its
  * value to info->path. It derives the object ID from the path with
- * dm_get_object_id() and assigns it to info->obj_id.
+ * dm_get_object_id() and assigns it to info->oid.
  *
  * If @a args contains entries with the key 'index' and/or 'parameters', the
  * function assigns their values to info->index and info->params respectively.
@@ -248,6 +263,7 @@ static bool process_args_common(const amxc_var_t* const args,
     bool rv = false;
     uint32_t index = 0;
     const amxc_var_t* params = NULL;
+    bool has_key;
 
     SAH_TRACEZ_DEBUG2(ME, "called");
 
@@ -265,24 +281,20 @@ static bool process_args_common(const amxc_var_t* const args,
 
     int i;
     for(i = 0; i < n_keys_required; ++i) {
-        if(!amxc_htable_contains(htable, keys_required[i])) {
-            SAH_TRACEZ_ERROR(ME, "args does not contain key '%s'", keys_required[i]);
-            goto exit;
-        }
+        has_key = amxc_htable_contains(htable, keys_required[i]);
+        when_false_trace(has_key, exit, ERROR, "args does not contain key '%s'",
+                         keys_required[i]);
         if((index == 0) && (strncmp(keys_required[i], "index", 5) == 0)) {
             index = GET_UINT32(args, "index");
-            if(0 == index) {
-                SAH_TRACEZ_ERROR(ME, "Failed to get valid index");
-                goto exit;
-            }
+            when_true_trace(0 == index, exit, ERROR, "Failed to get valid index");
         }
     }
 
     const char* const path = GET_CHAR(args, "path");
     when_null_trace(path, exit, ERROR, "Failed to get path");
 
-    const object_id_t obj_id = dm_get_object_id(path);
-    when_false_trace(obj_id_unknown != obj_id, exit, ERROR,
+    const object_id_t oid = dm_get_object_id(path);
+    when_false_trace(oid_unknown != oid, exit, ERROR,
                      "path='%s': failed to get ID", path);
 
     /* Get 'index' if it's in 'args' even it's not required */
@@ -295,7 +307,7 @@ static bool process_args_common(const amxc_var_t* const args,
 
     info->path = path;
     info->index = index;
-    info->obj_id = obj_id;
+    info->oid = oid;
 
     if(amxc_htable_contains(htable, "parameters")) {
         if(get_ref_to_params(args, &params)) {
@@ -329,26 +341,25 @@ static bool process_add_instance_args(const amxc_var_t* const args,
     bool rv = false;
     SAH_TRACEZ_DEBUG2(ME, "called");
 
-    if(!process_args_common(args, info, ADD_INST_PARAMS_REQUIRED,
-                            ADD_INST_N_ARGS_REQUIRED)) {
-        goto exit;
-    }
+    const bool rv2 =
+        process_args_common(args, info, ADD_INST_PARAMS_REQUIRED,
+                            ADD_INST_N_ARGS_REQUIRED);
+    when_false(rv2, exit);
 
-    const object_id_t obj_id = info->obj_id;
-    const object_info_t* const obj_info = dm_get_object_info(obj_id);
-    when_null_trace(obj_info, exit, ERROR, "obj_info is NULL for obj_id=%d", obj_id);
+    const object_id_t oid = info->oid;
+    const object_info_t* const obj_info = dm_get_object_info(oid);
+    when_null_trace(obj_info, exit, ERROR, "obj_info is NULL for oid=%d", oid);
 
-    const char* key_name = obj_info->key_name; /* alias */
+    const char* const key_name = obj_info->key_name; /* alias */
 
     const amxc_var_t* const keys_var = amxc_var_get_key(args, "keys", AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(keys_var, exit, ERROR, "%s.%d: failed to get 'keys' from args",
                     info->path, info->index);
 
-    if(amxc_var_type_of(keys_var) != AMXC_VAR_ID_HTABLE) {
-        SAH_TRACEZ_ERROR(ME, "%s.%d: variant 'keys' is not an htable",
-                         info->path, info->index);
-        goto exit;
-    }
+    when_false_trace(amxc_var_type_of(keys_var) == AMXC_VAR_ID_HTABLE, exit,
+                     ERROR, "%s.%d: variant 'keys' is not an htable",
+                     info->path, info->index);
+
     amxc_var_t* key_value =
         amxc_var_get_key(keys_var, key_name, AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(key_value, exit, ERROR, "%s.%d: failed to get value for key='%s'",
@@ -361,12 +372,10 @@ static bool process_add_instance_args(const amxc_var_t* const args,
 
     if(key_is_uint32) {
         const uint32_t key_uint32 = amxc_var_constcast(uint32_t, key_value);
-        if(key_uint32 > obj_info->key_max_value) {
-            SAH_TRACEZ_ERROR(ME, "%s.%d: key: %s: value=%d > max=%d",
-                             info->path, info->index, key_name, key_uint32,
-                             obj_info->key_max_value);
-            goto exit;
-        }
+        when_true_trace(key_uint32 > obj_info->key_max_value, exit, ERROR,
+                        "%s.%d: key: %s: value=%d > max=%d",
+                        info->path, info->index, key_name, key_uint32,
+                        obj_info->key_max_value);
     }
 
     info->key_value = key_value;
@@ -403,10 +412,9 @@ static bool prepare_adding_instance(const char* const path, uint32_t index,
     when_false_trace(amxd_object_template == type, exit, ERROR,
                      "%s is not a template object", path);
 
-    if(amxd_object_get_instance(templ_candidate, NULL, index) != NULL) {
-        SAH_TRACEZ_ERROR(ME, "%s.%d already exists", path, index);
-        goto exit;
-    }
+    const amxd_object_t* const instance =
+        amxd_object_get_instance(templ_candidate, NULL, index);
+    when_not_null_trace(instance, exit, ERROR, "%s.%d already exists", path, index);
 
     *templ = templ_candidate;
     rv = true;
@@ -421,6 +429,9 @@ exit:
  * @param[in,out] transaction  transaction to add set value actions to
  * @param[in] params           htable with values for one or more params of an object
  * @param[in] id               object ID
+ * @param[in] object           the object to set params for. This is NULL if the
+ *                             object still needs to be created, i.e. if this function
+ *                             is called by add_instance().
  *
  * The function iterates over all elements in @a params. It adds a set value
  * action to @a transaction for each known element.
@@ -429,7 +440,8 @@ exit:
  */
 static bool add_params_to_transaction(amxd_trans_t* transaction,
                                       const amxc_var_t* const params,
-                                      object_id_t id) {
+                                      object_id_t id,
+                                      const amxd_object_t* object) {
     bool rv = false;
 
     const amxc_htable_t* const params_table = amxc_var_constcast(amxc_htable_t, params);
@@ -442,21 +454,29 @@ static bool add_params_to_transaction(amxd_trans_t* transaction,
     const param_info_t* single_param;
     uint32_t n_params;
 
-    if(!dm_get_object_param_info(id, &param_info, &n_params)) {
-        SAH_TRACEZ_ERROR(ME, "%s: failed to get info about its params", obj_info->name);
-        goto exit;
-    }
+    const bool rv2 = dm_get_object_param_info(id, &param_info, &n_params);
+    when_false_trace(rv2, exit, ERROR, "%s: failed to get info about its params",
+                     obj_info->name);
 
     amxc_var_t* param_value = NULL;
     uint32_t i;
     const char* key;
+    amxd_status_t rc;
 
     amxc_htable_for_each(it, params_table) {
         single_param = NULL;
         key = amxc_htable_it_get_key(it);
-        if(!key) {
-            continue;
-        }
+        /**
+         * Use jumps to end_of_loop to increase coverage during unit tests.
+         *
+         * If the code would do the following, a unit test would not encounter
+         * the 'continue;' statement:
+         *
+         * if(!key) {
+         *     continue;
+         * }
+         */
+        when_null(key, end_of_loop);
         for(i = 0; i < n_params; ++i) {
             if((strncmp(key, param_info[i].name, strlen(key)) == 0) &&
                (strlen(key) == strlen(param_info[i].name))) {
@@ -464,28 +484,36 @@ static bool add_params_to_transaction(amxd_trans_t* transaction,
                 break; /* out of for loop */
             }
         }
-        if(NULL == single_param) {
-            SAH_TRACEZ_WARNING(ME, "%s: unknown param name: %s", obj_info->name, key);
-            continue;
-        }
+        when_null_trace(single_param, end_of_loop, WARNING,
+                        "%s: unknown param name: %s", obj_info->name, key);
+
         param_value = GET_ARG(params, key);
-        if(NULL == param_value) {
-            SAH_TRACEZ_ERROR(ME, "%s: failed to get value for %s", obj_info->name, key);
-            continue;
+        when_null_trace(param_value, end_of_loop, ERROR,
+                        "%s: failed to get value for %s", obj_info->name, key);
+
+        when_false_trace(amxc_var_type_of(param_value) == single_param->type,
+                         end_of_loop, ERROR,
+                         "%s: type of parameter %s: %d != expected=%d",
+                         obj_info->name, key, amxc_var_type_of(param_value),
+                         single_param->type);
+
+        if(oid_ani == id) {
+            /**
+             * Possibly override one of the parameter values if the object is an
+             * ANI.
+             */
+            ani_sfp_handle_param_value(object, single_param->name, param_value);
         }
-        if(amxc_var_type_of(param_value) != single_param->type) {
-            SAH_TRACEZ_ERROR(ME, "%s: type of parameter %s: %d != expected=%d",
-                             obj_info->name, key, amxc_var_type_of(param_value),
-                             single_param->type);
-            continue;
-        }
-        if(amxd_trans_set_param(transaction, key, param_value)) {
-            SAH_TRACEZ_ERROR(ME, "%s: failed to add value for %s to transaction",
-                             obj_info->name, key);
-        } else {
-            SAH_TRACEZ_DEBUG(ME, "%s: added value for %s to transaction",
-                             obj_info->name, key);
-        }
+
+        rc = amxd_trans_set_param(transaction, key, param_value);
+        when_failed_trace(rc, end_of_loop, ERROR,
+                          "%s: failed to add value for %s to transaction (rc=%d)",
+                          obj_info->name, key, rc);
+        SAH_TRACEZ_DEBUG(ME, "%s: added value for %s to transaction",
+                         obj_info->name, key);
+
+end_of_loop:
+        continue;
     }
     rv = true;
 
@@ -593,13 +621,12 @@ static bool add_instance(const dm_action_info_t* const info) {
 
     SAH_TRACEZ_INFO(ME, "Create %s.%d", info->path, info->index);
 
-    const object_info_t* const obj_info = dm_get_object_info(info->obj_id);
+    const object_info_t* const obj_info = dm_get_object_info(info->oid);
     when_null_trace(obj_info, exit_no_cleanup, ERROR,
-                    "obj_info is NULL for obj_id=%d", info->obj_id);
+                    "obj_info is NULL for oid=%d", info->oid);
 
-    if(!prepare_adding_instance(info->path, info->index, &templ)) {
-        return false;
-    }
+    const bool rv2 = prepare_adding_instance(info->path, info->index, &templ);
+    when_false(rv2, exit_no_cleanup);
 
     amxd_dm_t* const dm = xpon_mngr_get_dm();
     when_null(dm, exit_no_cleanup);
@@ -624,7 +651,7 @@ static bool add_instance(const dm_action_info_t* const info) {
                       "Failed to add value for key to transaction (rc=%d)", rc);
 
     if(info->params) {
-        add_params_to_transaction(&transaction, info->params, info->obj_id);
+        add_params_to_transaction(&transaction, info->params, info->oid, NULL);
     }
 
     if(obj_info->has_rw_enable) {
@@ -637,9 +664,9 @@ static bool add_instance(const dm_action_info_t* const info) {
 
     SAH_TRACEZ_DEBUG(ME, "Created %s.%d", info->path, info->index);
 
-    if(obj_info->id == obj_id_onu) {
+    if(obj_info->id == oid_onu) {
         add_private_data_to_onu(info->path, info->index);
-    } else if(obj_info->id == obj_id_ani) {
+    } else if(obj_info->id == oid_ani) {
         amxc_string_t ani_instance;
         amxc_string_init(&ani_instance, 0);
         amxc_string_setf(&ani_instance, "%s.%d", info->path, info->index);
@@ -672,10 +699,10 @@ static bool process_remove_instance_args(const amxc_var_t* const args,
     bool rv = false;
     SAH_TRACEZ_DEBUG2(ME, "called");
 
-    if(!process_args_common(args, info, REMOVE_INST_ARGS_REQUIRED,
-                            REMOVE_INST_N_ARGS_REQUIRED)) {
-        goto exit;
-    }
+    const bool rv2 =
+        process_args_common(args, info, REMOVE_INST_ARGS_REQUIRED,
+                            REMOVE_INST_N_ARGS_REQUIRED);
+    when_false(rv2, exit);
 
     rv = true;
 
@@ -702,23 +729,23 @@ static bool remove_instance(const dm_action_info_t* const info) {
     amxd_dm_t* const dm = xpon_mngr_get_dm();
     when_null(dm, exit_no_cleanup);
 
+    rv = true;
     amxd_object_t* templ = amxd_dm_findf(dm, "%s", info->path);
-    if(!templ) {
-        SAH_TRACEZ_WARNING(ME, "Failed to find %s", info->path);
-        return true;
-    }
+    when_null_trace(templ, exit_no_cleanup, WARNING, "Failed to find %s",
+                    info->path);
 
+
+    rv = false;
     const amxd_object_type_t type = amxd_object_get_type(templ);
     when_false_trace(amxd_object_template == type, exit_no_cleanup, ERROR,
                      "%s is not a template object", info->path);
 
+    rv = true;
     obj = amxd_object_get_instance(templ, NULL, info->index);
-    if(!obj) {
-        SAH_TRACEZ_WARNING(ME, "Instance %s.%d does not exist", info->path,
-                           info->index);
-        return true;
-    }
+    when_null_trace(obj, exit_no_cleanup, WARNING, "Instance %s.%d does not exist",
+                    info->path, info->index);
 
+    rv = false;
     amxd_trans_t transaction;
     amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
@@ -762,16 +789,16 @@ exit_no_cleanup:
 int dm_add_instance(const amxc_var_t* const args) {
 
     int rc = -1;
+    bool rv;
     dm_action_info_t info;
 
     SAH_TRACEZ_DEBUG2(ME, "called");
 
-    if(!process_add_instance_args(args, &info)) {
-        goto exit;
-    }
-    if(!add_instance(&info)) {
-        goto exit;
-    }
+    rv = process_add_instance_args(args, &info);
+    when_false(rv, exit);
+
+    rv = add_instance(&info);
+    when_false(rv, exit);
 
     rc = 0;
 exit:
@@ -788,16 +815,16 @@ exit:
 int dm_remove_instance(const amxc_var_t* const args) {
 
     int rc = -1;
+    bool rv;
     dm_action_info_t info;
 
     SAH_TRACEZ_DEBUG2(ME, "called");
 
-    if(!process_remove_instance_args(args, &info)) {
-        goto exit;
-    }
-    if(!remove_instance(&info)) {
-        goto exit;
-    }
+    rv = process_remove_instance_args(args, &info);
+    when_false(rv, exit);
+
+    rv = remove_instance(&info);
+    when_false(rv, exit);
 
     rc = 0;
 exit:
@@ -821,20 +848,23 @@ exit:
 int dm_change_object(const amxc_var_t* const args) {
 
     int rc = -1;
+    bool rv;
+    amxc_string_t path;
+    amxd_trans_t transaction;
 
     SAH_TRACEZ_DEBUG2(ME, "called");
+
+    amxc_string_init(&path, 0);
+    amxd_trans_init(&transaction);
 
     amxd_dm_t* const dm = xpon_mngr_get_dm();
     when_null(dm, exit);
 
     dm_action_info_t info;
-    if(!process_args_common(args, &info, CHANGE_OBJ_ARGS_REQUIRED,
-                            CHANGE_OBJ_N_ARGS_REQUIRED)) {
-        goto exit;
-    }
+    rv = process_args_common(args, &info, CHANGE_OBJ_ARGS_REQUIRED,
+                             CHANGE_OBJ_N_ARGS_REQUIRED);
+    when_false(rv, exit);
 
-    amxc_string_t path;
-    amxc_string_init(&path, 0);
     amxc_string_set(&path, info.path);
 
     SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", info.path, info.index);
@@ -846,25 +876,18 @@ int dm_change_object(const amxc_var_t* const args) {
     const char* const path_cstr = amxc_string_get(&path, 0);
 
     amxd_object_t* object = amxd_dm_findf(dm, "%s", path_cstr);
-    if(!object) {
-        SAH_TRACEZ_WARNING(ME, "%s does not exist: ignore object-changed", path_cstr);
-        amxc_string_clean(&path);
-        rc = 0;
-        goto exit;
-    }
+    when_null_trace(object, exit, ERROR, "%s does not exist", path_cstr);
 
-    amxd_trans_t transaction;
-    amxd_trans_init(&transaction);
     amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
 
     amxd_status_t status = amxd_trans_select_object(&transaction, object);
-    when_failed_trace(status, exit_cleanup, ERROR,
+    when_failed_trace(status, exit, ERROR,
                       "Failed to select %s for transaction (status=%d)",
                       info.path, status);
 
-    add_params_to_transaction(&transaction, info.params, info.obj_id);
+    add_params_to_transaction(&transaction, info.params, info.oid, object);
 
-    if(info.obj_id == obj_id_onu) {
+    if(info.oid == oid_onu) {
         if(object->priv == NULL) {
             SAH_TRACEZ_DEBUG(ME, "%s has no private data", path_cstr);
             onu_priv_attach_private_data(object);
@@ -875,15 +898,13 @@ int dm_change_object(const amxc_var_t* const args) {
     }
 
     status = amxd_trans_apply(&transaction, dm);
-    when_failed_trace(status, exit_cleanup, ERROR, "Failed to update %s (status=%d)",
+    when_failed_trace(status, exit, ERROR, "Failed to update %s (status=%d)",
                       info.path, status);
-
     rc = 0;
 
-exit_cleanup:
+exit:
     amxc_string_clean(&path);
     amxd_trans_clean(&transaction);
-exit:
     return rc;
 }
 
@@ -922,6 +943,7 @@ exit:
 int dm_add_or_change_instance_impl(const amxc_var_t* const args) {
 
     int rc = -1;
+    bool rv;
 
     SAH_TRACEZ_DEBUG2(ME, "called");
 
@@ -929,17 +951,16 @@ int dm_add_or_change_instance_impl(const amxc_var_t* const args) {
     when_null(dm, exit);
 
     dm_action_info_t info;
-    if(!process_args_common(args, &info, ADD_OR_CHANGE_INST_ARGS_REQUIRED,
-                            ADD_OR_CHANGE_INST_N_ARGS_REQUIRED)) {
-        goto exit;
-    }
+    rv = process_args_common(args, &info, ADD_OR_CHANGE_INST_ARGS_REQUIRED,
+                             ADD_OR_CHANGE_INST_N_ARGS_REQUIRED);
+    when_false(rv, exit);
 
     if(dm_does_instance_exist(info.path, info.index)) {
         SAH_TRACEZ_DEBUG(ME, "Change %s.%d", info.path, info.index);
-        return dm_change_object(args);
+        rc = dm_change_object(args);
     } else {
         SAH_TRACEZ_DEBUG(ME, "Add %s.%d", info.path, info.index);
-        return dm_add_instance(args);
+        rc = dm_add_instance(args);
     }
 
 exit:
@@ -1145,9 +1166,7 @@ bool dm_does_instance_exist(const char* const path, uint32_t index) {
     when_null(dm, exit);
 
     const amxd_object_t* const templ = amxd_dm_findf(dm, "%s", path);
-    if(!templ) {
-        goto exit;
-    }
+    when_null_trace(templ, exit, DEBUG, "%s does not exist", path);
 
     if(amxd_object_get_instance(templ, NULL, index)) {
         rv = true;

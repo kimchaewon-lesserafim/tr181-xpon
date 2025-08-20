@@ -78,7 +78,7 @@
         or with a given value for Name.
     */
     select XPON.ONU.ANI {
-        on action destroy call interface_object_destroyed;
+        on action destroy call ani_destroyed;
 
         /**
             Enables or disables the interface.
@@ -175,6 +175,20 @@
             default "Unknown";
             on action validate call check_enum
                 ["Unknown", "G-PON", "XG-PON", "NG-PON2", "XGS-PON" ];
+        }
+
+        /**
+         * Small-form Factor Pluggable (SFP) entries associated with this
+         * interface.
+         *
+         * Comma-separated list of strings (maximum number of characters per
+         * item 256). Each list item MUST be the Path Name of a row in the
+         * SFPs.SFPCage. table, or an empty string.
+         */
+        %read-only csv_string SFPReferenceList {
+                on action validate call check_maximum_length 256;
+                on action validate call csv_values_matches_regexp "^((Device\.)?SFPs\.SFPCage\.[^.]+\.?)?$";
+                on action write call set_object_ref_simple;
         }
 
         /**
@@ -540,10 +554,6 @@
             */
             %unique %key uint32 ID {
                 on action validate call check_maximum 1;
-            }
-
-            %read-only string X_PRPLWARE-COM_SFPReference {
-                default "SFPs.Cage.1.SFP.Transceiver.";
             }
 
             /**

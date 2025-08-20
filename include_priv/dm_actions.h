@@ -63,13 +63,59 @@
 #ifndef __dm_actions_h__
 #define __dm_actions_h__
 
-#include <stdbool.h>
-
 /**
  * @file dm_actions.h
  *
  * Custom actions on parameters and objects in the XPON DM.
  */
+
+#include <stdbool.h>
+
+#include <amxc/amxc.h>
+#include <amxp/amxp_signal.h> /* needed by amxd_types.h */
+#include <amxd/amxd_types.h>
+
+amxd_status_t _read_param(amxd_object_t* object,
+                          amxd_param_t* param,
+                          amxd_action_t reason,
+                          const amxc_var_t* const args,
+                          amxc_var_t* const retval,
+                          void* priv);
+
+amxd_status_t _lastchange_on_read(amxd_object_t* const object,
+                                  amxd_param_t* const param,
+                                  amxd_action_t reason,
+                                  const amxc_var_t* const args,
+                                  amxc_var_t* const retval,
+                                  void* priv_unused);
+
+amxd_status_t _onu_destroyed(amxd_object_t* object,
+                             amxd_param_t* param,
+                             amxd_action_t reason,
+                             const amxc_var_t* const args,
+                             amxc_var_t* const retval,
+                             void* priv_unused);
+
+amxd_status_t _ethernet_uni_destroyed(amxd_object_t* object,
+                                      amxd_param_t* param,
+                                      amxd_action_t reason,
+                                      const amxc_var_t* const args,
+                                      amxc_var_t* const retval,
+                                      void* priv_unused);
+
+amxd_status_t _ani_destroyed(amxd_object_t* object,
+                             amxd_param_t* param,
+                             amxd_action_t reason,
+                             const amxc_var_t* const args,
+                             amxc_var_t* const retval,
+                             void* priv_unused);
+
+amxd_status_t _check_password(amxd_object_t* object,
+                              amxd_param_t* param,
+                              amxd_action_t reason,
+                              const amxc_var_t* const args,
+                              amxc_var_t* const retval,
+                              void* priv);
 
 void dm_actions_set_ignore_param_reads(bool ignore);
 

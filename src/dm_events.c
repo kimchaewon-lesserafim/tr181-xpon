@@ -60,32 +60,27 @@
 **
 ****************************************************************************/
 
-/**
- * @file dm_events.c
- *
- * Handles functions called by the Ambiorix framework upon certain events
- * triggered by changes to the XPON DM.
- *
- * The file odl/tr181-xpon_definition.odl specifies which functions the Ambiorix
- * framework should call upon certain events. E.g., the file specifies that
- * Ambiorix should call the function
- * - onu_enable_changed() or
- * - ani_enable_changed()
- * if the Enable parameter of an XPON.ONU or XPON.ONU.x.ANI instance is changed
- * respectively.
- */
+/* Related header */
+#include "dm_events.h"
 
 /* System headers */
-#include <amxc/amxc.h>        /* amxc_var_t */
-#include <amxc/amxc_macros.h> /* UNUSED */
+
+/* Other libraries' headers */
+#include <amxc/amxc_macros.h>           /* UNUSED */
+#include <amxp/amxp_signal.h>           /* needed by amxd_types.h */
+#include <amxd/amxd_object_hierarchy.h> /* amxd_object_get_instance() */
 
 /* Own headers */
 #include "ani.h"              /* ani_strip_tc_authentication() */
+#include "ani_priv.h"         /* ani_priv_t */
+#include "ani_sfp.h"          /* ani_sfp_init() */
+#include "dm_info.h"          /* object_id_t */
 #include "object_intf_priv.h" /* oipriv_attach_private_data() */
 #include "password.h"         /* passwd_set_password() */
 #include "persistency.h"      /* persistency_enable() */
 #include "pon_ctrl.h"         /* pon_ctrl_set_enable() */
 #include "restore_to_hal.h"   /* rth_disable() */
+#include "xpon_mngr.h"        /* xpon_mngr_get_dm() */
 #include "xpon_trace.h"
 
 static int isdot(int c) {
@@ -146,6 +141,29 @@ exit:
     return;
 }
 
+/**
+ * Handle the app:start event.
+ *
+ * amxrt sends the event after calling all the entry points and before starting
+ * the event loop.
+ *
+ * amxrt calls all entry points at startup. amxrt adds an entry point related to
+ * save/restore to the list of entry points upon startup, and it's the last
+ * element in the list of entry points.
+ *
+ * This function specifically calls persistency_init(). That function among
+ * others checks if the folder tr181-xpon uses for persistence exists. amxrt
+ * creates the folder at startup. The entry point related to save/restore
+ * creates that folder. When amxrt sends the app:start event, the folder should
+ * exist.
+ */
+void _xpon_mngr_app_start(UNUSED const char* const sig_name,
+                          UNUSED const amxc_var_t* const data,
+                          UNUSED void* const priv) {
+
+    SAH_TRACEZ_INFO(ME, "called");
+    persistency_init();
+}
 
 /**
  * The Enable param of an XPON.ONU instance changed value.
@@ -173,33 +191,116 @@ void _ani_enable_changed(UNUSED const char* const event_name,
     onu_or_ani_enable_changed(event_data, /*onu=*/ false);
 }
 
+static void interface_object_added_common(const amxc_var_t* const event_data,
+                                          object_id_t oid,
+                                          amxd_object_t** object) {
+
+    when_false(oid_ethernet_uni == oid || oid_ani == oid, exit);
+    const char* const path = GETP_CHAR(event_data, "path");
+    const uint32_t index = GET_UINT32(event_data, "index");
+    SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, index);
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    const amxd_object_t* const templ_obj = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(templ_obj, exit, ERROR, "%s: failed to get template object", path);
+    amxd_object_t* const inst = amxd_object_get_instance(templ_obj, NULL, index);
+    when_null_trace(inst, exit, ERROR, "%s.%d: failed to get instance", path, index);
+    if(object) {
+        *object = inst;
+    }
+
+    oipriv_attach_private_data(inst, path, index, oid);
+    when_null_trace(inst->priv, exit, ERROR, "%s.%d: failed to add private data",
+                    path, index);
+exit:
+    return;
+}
+
 /**
- * The component added an instance of an interface object.
+ * The component added an EthernetUNI instance.
  *
- * @param[in] event_data  has path and index of instance added
+ * @param[in] event_data: has info about the instance added
  *
  * The function attaches private data to the instance to support the LastChange
  * parameter.
  */
-void _interface_object_added(UNUSED const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             UNUSED void* const priv) {
-    oipriv_attach_private_data(event_data);
+void _ethernet_uni_added(UNUSED const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+    interface_object_added_common(event_data, oid_ethernet_uni, NULL);
 }
 
 /**
- * The Status parameter of an interface object changed value.
+ * The component added an ANI instance.
  *
- * @param[in] event_data has path of object whose Status parameter changed value
+ * @param[in] event_data: has info about the instance added
+ *
+ * The function attaches private data to the instance to support the LastChange
+ * parameter.
+ */
+void _ani_added(UNUSED const char* const event_name,
+                const amxc_var_t* const event_data,
+                UNUSED void* const priv) {
+
+    const char* const path = GETP_CHAR(event_data, "path");
+    const uint32_t index = GET_UINT32(event_data, "index");
+    const char* const sfp_reference = GETP_CHAR(event_data, "parameters.SFPReferenceList");
+    when_null_trace(path, exit, ERROR, "Failed to get path");
+
+    amxd_object_t* object = NULL;
+    interface_object_added_common(event_data, oid_ani, &object);
+    when_null_trace(object, exit, ERROR, "%s.%d: failed to get object", path, index);
+    when_null_trace(object->priv, exit, ERROR, "%s.%d has no private data", path, index);
+
+    when_str_empty(sfp_reference, exit);
+    ani_priv_t* ani_priv = (ani_priv_t*) object->priv;
+    ani_sfp_init(ani_priv, sfp_reference);
+
+exit:
+    return;
+}
+
+static void status_changed_common(const amxc_var_t* const event_data,
+                                  object_id_t oid) {
+
+    amxd_dm_t* const dm = xpon_mngr_get_dm();
+    amxd_object_t* const obj = amxd_dm_signal_get_object(dm, event_data);
+    when_null_trace(obj, exit, ERROR, "Failed to get object");
+
+    oipriv_update_last_change(obj, oid);
+exit:
+    return;
+}
+
+/**
+ * The Status parameter of an EthernetUNI instance changed value.
+ *
+ * @param[in] event_data: has info about object whose Status parameter changed
+ *                        value
  *
  * The function updates the 'last_change' timestamp in the private data attached
  * to the object.
  */
-void _status_changed(UNUSED const char* const event_name,
-                     const amxc_var_t* const event_data,
-                     UNUSED void* const priv) {
+void _ethernet_uni_status_changed(UNUSED const char* const event_name,
+                                  const amxc_var_t* const event_data,
+                                  UNUSED void* const priv) {
 
-    oipriv_update_last_change(event_data);
+    status_changed_common(event_data, oid_ethernet_uni);
+}
+
+/**
+ * The Status parameter of an ANI instance changed value.
+ *
+ * @param[in] event_data: has info about object whose Status parameter changed
+ *                        value
+ *
+ * The function updates the 'last_change' timestamp in the private data attached
+ * to the object.
+ */
+void _ani_status_changed(UNUSED const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         UNUSED void* const priv) {
+
+    status_changed_common(event_data, oid_ani);
 }
 
 /**

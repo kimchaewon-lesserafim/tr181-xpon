@@ -47,6 +47,8 @@ makefiles:
     - directory: "src"
     - directory: "test"
   test:
+    - directory: "odl"
+      target: "all"
     - directory: "test"
       target: "run"
     - directory: "test"
@@ -117,6 +119,7 @@ dependencies:
     - name: "libsahtrace"
     - name: "amxrt"
     - name: "mod-netmodel"
+    - name: "mod-dmext"
     - name: "mod-dmstats"
       only: CONFIG_SAH_AMX_TR181_XPON_USE_NETDEV_COUNTERS
-      
+
