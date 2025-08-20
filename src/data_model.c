@@ -125,7 +125,7 @@ static const char* ADD_OR_CHANGE_INST_ARGS_REQUIRED[ADD_OR_CHANGE_INST_N_ARGS_RE
  * - path:      object path of a singleton or template object
  * - index:     instance index for the instance of a template object. 0 if not
  *              applicable.
- * - obj_id:    object ID (derived from 'path' with dm_get_object_id())
+ * - oid:       object ID (derived from 'path' with dm_get_object_id())
  * - key_value: for an instance of a template object, it is the value of the
  *              unique key for that instance. The variant normally has a string
  *              or an uint32_t.
@@ -134,7 +134,7 @@ static const char* ADD_OR_CHANGE_INST_ARGS_REQUIRED[ADD_OR_CHANGE_INST_N_ARGS_RE
 typedef struct _dm_action_info {
     const char* path;
     uint32_t index;
-    object_id_t obj_id;
+    object_id_t oid;
     amxc_var_t* key_value;
     const amxc_var_t* params;
 } dm_action_info_t;
@@ -143,7 +143,7 @@ static void init_dm_action_info(dm_action_info_t* const info) {
 
     info->path = NULL;
     info->index = 0;
-    info->obj_id = oid_unknown;
+    info->oid = oid_unknown;
     info->key_value = NULL;
     info->params = NULL;
 }
@@ -246,7 +246,7 @@ exit:
  *
  * @a args must always have an entry with key 'path'. The function assigns its
  * value to info->path. It derives the object ID from the path with
- * dm_get_object_id() and assigns it to info->obj_id.
+ * dm_get_object_id() and assigns it to info->oid.
  *
  * If @a args contains entries with the key 'index' and/or 'parameters', the
  * function assigns their values to info->index and info->params respectively.
@@ -293,8 +293,8 @@ static bool process_args_common(const amxc_var_t* const args,
     const char* const path = GET_CHAR(args, "path");
     when_null_trace(path, exit, ERROR, "Failed to get path");
 
-    const object_id_t obj_id = dm_get_object_id(path);
-    when_false_trace(oid_unknown != obj_id, exit, ERROR,
+    const object_id_t oid = dm_get_object_id(path);
+    when_false_trace(oid_unknown != oid, exit, ERROR,
                      "path='%s': failed to get ID", path);
 
     /* Get 'index' if it's in 'args' even it's not required */
@@ -307,7 +307,7 @@ static bool process_args_common(const amxc_var_t* const args,
 
     info->path = path;
     info->index = index;
-    info->obj_id = obj_id;
+    info->oid = oid;
 
     if(amxc_htable_contains(htable, "parameters")) {
         if(get_ref_to_params(args, &params)) {
@@ -346,9 +346,9 @@ static bool process_add_instance_args(const amxc_var_t* const args,
                             ADD_INST_N_ARGS_REQUIRED);
     when_false(rv2, exit);
 
-    const object_id_t obj_id = info->obj_id;
-    const object_info_t* const obj_info = dm_get_object_info(obj_id);
-    when_null_trace(obj_info, exit, ERROR, "obj_info is NULL for obj_id=%d", obj_id);
+    const object_id_t oid = info->oid;
+    const object_info_t* const obj_info = dm_get_object_info(oid);
+    when_null_trace(obj_info, exit, ERROR, "obj_info is NULL for oid=%d", oid);
 
     const char* const key_name = obj_info->key_name; /* alias */
 
@@ -621,9 +621,9 @@ static bool add_instance(const dm_action_info_t* const info) {
 
     SAH_TRACEZ_INFO(ME, "Create %s.%d", info->path, info->index);
 
-    const object_info_t* const obj_info = dm_get_object_info(info->obj_id);
+    const object_info_t* const obj_info = dm_get_object_info(info->oid);
     when_null_trace(obj_info, exit_no_cleanup, ERROR,
-                    "obj_info is NULL for obj_id=%d", info->obj_id);
+                    "obj_info is NULL for oid=%d", info->oid);
 
     const bool rv2 = prepare_adding_instance(info->path, info->index, &templ);
     when_false(rv2, exit_no_cleanup);
@@ -651,7 +651,7 @@ static bool add_instance(const dm_action_info_t* const info) {
                       "Failed to add value for key to transaction (rc=%d)", rc);
 
     if(info->params) {
-        add_params_to_transaction(&transaction, info->params, info->obj_id, NULL);
+        add_params_to_transaction(&transaction, info->params, info->oid, NULL);
     }
 
     if(obj_info->has_rw_enable) {
@@ -885,9 +885,9 @@ int dm_change_object(const amxc_var_t* const args) {
                       "Failed to select %s for transaction (status=%d)",
                       info.path, status);
 
-    add_params_to_transaction(&transaction, info.params, info.obj_id, object);
+    add_params_to_transaction(&transaction, info.params, info.oid, object);
 
-    if(info.obj_id == oid_onu) {
+    if(info.oid == oid_onu) {
         if(object->priv == NULL) {
             SAH_TRACEZ_DEBUG(ME, "%s has no private data", path_cstr);
             onu_priv_attach_private_data(object);
