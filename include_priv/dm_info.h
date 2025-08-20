@@ -76,24 +76,24 @@
 #define NAME_PARAM "Name"
 #define NAME_PARAM_LEN  4
 
-typedef enum _xpon_object_id {
-    obj_id_onu = 0,
-    obj_id_software_image,
-    obj_id_ethernet_uni,
-    obj_id_ani,
-    obj_id_gem_port,
-    obj_id_transceiver,
-    obj_id_ani_tc_onu_activation,
-    obj_id_ani_tc_authentication,
-    obj_id_ani_tc_performance_thresholds,
-    obj_id_ani_tc_alarms,
-    obj_id_ani_tc_pm_omci,
-    obj_id_ani_tc_pm_phy,
-    obj_id_ani_tc_pm_gem,
-    obj_id_ani_tc_pm_ploam,
-    obj_id_ani_tc_gem_port_pm,
-    obj_id_nbr,
-    obj_id_unknown = obj_id_nbr
+typedef enum _object_id {
+    oid_onu = 0,
+    oid_software_image,
+    oid_ethernet_uni,
+    oid_ani,
+    oid_gem_port,
+    oid_transceiver,
+    oid_ani_tc_onu_activation,
+    oid_ani_tc_authentication,
+    oid_ani_tc_performance_thresholds,
+    oid_ani_tc_alarms,
+    oid_ani_tc_pm_omci,
+    oid_ani_tc_pm_phy,
+    oid_ani_tc_pm_gem,
+    oid_ani_tc_pm_ploam,
+    oid_ani_tc_gem_port_pm,
+    oid_nbr,
+    oid_unknown = oid_nbr
 } object_id_t;
 
 typedef struct _param_info {

@@ -143,7 +143,7 @@ static void init_dm_action_info(dm_action_info_t* const info) {
 
     info->path = NULL;
     info->index = 0;
-    info->obj_id = obj_id_unknown;
+    info->obj_id = oid_unknown;
     info->key_value = NULL;
     info->params = NULL;
 }
@@ -294,7 +294,7 @@ static bool process_args_common(const amxc_var_t* const args,
     when_null_trace(path, exit, ERROR, "Failed to get path");
 
     const object_id_t obj_id = dm_get_object_id(path);
-    when_false_trace(obj_id_unknown != obj_id, exit, ERROR,
+    when_false_trace(oid_unknown != obj_id, exit, ERROR,
                      "path='%s': failed to get ID", path);
 
     /* Get 'index' if it's in 'args' even it's not required */
@@ -497,7 +497,7 @@ static bool add_params_to_transaction(amxd_trans_t* transaction,
                          obj_info->name, key, amxc_var_type_of(param_value),
                          single_param->type);
 
-        if(obj_id_ani == id) {
+        if(oid_ani == id) {
             /**
              * Possibly override one of the parameter values if the object is an
              * ANI.
@@ -664,9 +664,9 @@ static bool add_instance(const dm_action_info_t* const info) {
 
     SAH_TRACEZ_DEBUG(ME, "Created %s.%d", info->path, info->index);
 
-    if(obj_info->id == obj_id_onu) {
+    if(obj_info->id == oid_onu) {
         add_private_data_to_onu(info->path, info->index);
-    } else if(obj_info->id == obj_id_ani) {
+    } else if(obj_info->id == oid_ani) {
         amxc_string_t ani_instance;
         amxc_string_init(&ani_instance, 0);
         amxc_string_setf(&ani_instance, "%s.%d", info->path, info->index);
@@ -887,7 +887,7 @@ int dm_change_object(const amxc_var_t* const args) {
 
     add_params_to_transaction(&transaction, info.params, info.obj_id, object);
 
-    if(info.obj_id == obj_id_onu) {
+    if(info.obj_id == oid_onu) {
         if(object->priv == NULL) {
             SAH_TRACEZ_DEBUG(ME, "%s has no private data", path_cstr);
             onu_priv_attach_private_data(object);

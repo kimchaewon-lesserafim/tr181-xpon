@@ -116,10 +116,10 @@ void oipriv_attach_private_data(amxd_object_t* object, const char* path,
                         path, index);
     const uint32_t now = time_get_system_uptime();
     switch(oid) {
-    case obj_id_ethernet_uni:
+    case oid_ethernet_uni:
         attach_uni_priv(object, now);
         break;
-    case obj_id_ani:
+    case oid_ani:
         attach_ani_priv(object, now);
         break;
     default:
@@ -164,10 +164,10 @@ void oipriv_delete_private_data(amxd_object_t* object, object_id_t oid) {
     when_null(object, exit);
     when_null(object->priv, exit);
     switch(oid) {
-    case obj_id_ethernet_uni:
+    case oid_ethernet_uni:
         delete_uni_priv(object);
         break;
-    case obj_id_ani:
+    case oid_ani:
         delete_ani_priv(object);
         break;
     default:
@@ -203,10 +203,10 @@ void oipriv_update_last_change(amxd_object_t* object, object_id_t oid) {
     when_null(object->priv, exit);
     const uint32_t now = time_get_system_uptime();
     switch(oid) {
-    case obj_id_ethernet_uni:
+    case oid_ethernet_uni:
         uni_update_last_change(object, now);
         break;
-    case obj_id_ani:
+    case oid_ani:
         ani_update_last_change(object, now);
         break;
     default:
@@ -241,13 +241,13 @@ uint32_t oipriv_get_last_change(const amxd_object_t* object, const char* path) {
     when_null(object->priv, exit);
     when_null(path, exit);
     const object_id_t oid = dm_get_object_id(path);
-    when_true_trace(oid != obj_id_ethernet_uni && oid != obj_id_ani, exit,
+    when_true_trace(oid != oid_ethernet_uni && oid != oid_ani, exit,
                     ERROR, "path='%s': not EthernetUNI or ANI", path);
     switch(oid) {
-    case obj_id_ethernet_uni:
+    case oid_ethernet_uni:
         result = get_uni_last_change(object);
         break;
-    case obj_id_ani:
+    case oid_ani:
         result = get_ani_last_change(object);
         break;
     default:
