@@ -542,10 +542,6 @@
                 on action validate call check_maximum 1;
             }
 
-            %read-only string X_PRPLWARE-COM_SFPReference {
-                default "SFPs.Cage.1.SFP.Transceiver.";
-            }
-
             /**
                 Transceiver type. Allowed values are given by [Table 4-1/SFF-8024].
             */
