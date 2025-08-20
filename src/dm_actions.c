@@ -192,18 +192,18 @@ amxd_status_t _read_param(amxd_object_t* object,
     path = amxd_object_get_path(object, AMXD_OBJECT_INDEXED);
     when_null_trace(path, exit, ERROR, "path is NULL");
     const object_id_t obj_id = dm_get_object_id(path);
-    when_true_trace(obj_id == obj_id_unknown, exit, ERROR,
+    when_true_trace(obj_id == oid_unknown, exit, ERROR,
                     "path=%s: unknown object", path);
 
     SAH_TRACEZ_DEBUG(ME, "path=%s param=%s", path, param_name);
 
 #if !defined(SUPPORT_PM_OBJECTS)
     /* Do not query the parameters of the PM objects */
-    if((obj_id_ani_tc_pm_omci == obj_id) ||
-       (obj_id_ani_tc_pm_phy == obj_id) ||
-       (obj_id_ani_tc_pm_gem == obj_id) ||
-       (obj_id_ani_tc_pm_ploam == obj_id) ||
-       (obj_id_ani_tc_gem_port_pm == obj_id)) {
+    if((oid_ani_tc_pm_omci == obj_id) ||
+       (oid_ani_tc_pm_phy == obj_id) ||
+       (oid_ani_tc_pm_gem == obj_id) ||
+       (oid_ani_tc_pm_ploam == obj_id) ||
+       (oid_ani_tc_gem_port_pm == obj_id)) {
         SAH_TRACEZ_DEBUG(ME, "%s: this PM object is not supported", path);
         rv = 0; /* success */
         goto exit;
@@ -310,7 +310,7 @@ static amxd_status_t object_destroyed_common(amxd_object_t* object,
     amxd_status_t rv = amxd_status_invalid_function_argument;
     char* path = NULL;
 
-    when_false(obj_id_onu == oid || obj_id_ethernet_uni == oid || obj_id_ani == oid,
+    when_false(oid_onu == oid || oid_ethernet_uni == oid || oid_ani == oid,
                exit);
     when_null_trace(object, exit, ERROR, "object is NULL");
 
@@ -328,11 +328,11 @@ static amxd_status_t object_destroyed_common(amxd_object_t* object,
                     "object %s has no private data", path);
     SAH_TRACEZ_DEBUG(ME, "Delete private data of %s", path);
     switch(oid) {
-    case obj_id_onu:
+    case oid_onu:
         onu_priv_delete_private_data(object);
         break;
-    case obj_id_ethernet_uni: /* FALLTHRU */
-    case obj_id_ani:
+    case oid_ethernet_uni: /* FALLTHRU */
+    case oid_ani:
         oipriv_delete_private_data(object, oid);
         break;
     default:
@@ -364,7 +364,7 @@ amxd_status_t _onu_destroyed(amxd_object_t* object,
                              UNUSED amxc_var_t* const retval,
                              UNUSED void* priv_unused) {
 
-    return object_destroyed_common(object, reason, obj_id_onu);
+    return object_destroyed_common(object, reason, oid_onu);
 }
 
 /**
@@ -384,7 +384,7 @@ amxd_status_t _ethernet_uni_destroyed(amxd_object_t* object,
                                       UNUSED amxc_var_t* const retval,
                                       UNUSED void* priv_unused) {
 
-    return object_destroyed_common(object, reason, obj_id_ethernet_uni);
+    return object_destroyed_common(object, reason, oid_ethernet_uni);
 }
 
 /**
@@ -404,7 +404,7 @@ amxd_status_t _ani_destroyed(amxd_object_t* object,
                              UNUSED amxc_var_t* const retval,
                              UNUSED void* priv_unused) {
 
-    return object_destroyed_common(object, reason, obj_id_ani);
+    return object_destroyed_common(object, reason, oid_ani);
 }
 
 /**

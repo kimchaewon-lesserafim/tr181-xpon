@@ -380,12 +380,12 @@ static void query_content(const task_t* task) {
     }
 
     const object_id_t id = dm_get_object_id(path);
-    when_true_trace(obj_id_unknown == id, exit, DEBUG, "%s has no sub-objects", path);
+    when_true_trace(oid_unknown == id, exit, DEBUG, "%s has no sub-objects", path);
 
     query_children(path, task->index, id, false);
     query_children(path, task->index, id, true);
 
-    if(obj_id_onu == id) {
+    if(oid_onu == id) {
         const bool index_ok = ((task->index != 0) && (task->index <= MAX_NR_OF_ONUS));
         when_false_trace(index_ok, exit, ERROR,
                          "XPON.ONU: invalid index: %d: not in [1, %d]",

@@ -195,7 +195,7 @@ static void interface_object_added_common(const amxc_var_t* const event_data,
                                           object_id_t oid,
                                           amxd_object_t** object) {
 
-    when_false(obj_id_ethernet_uni == oid || obj_id_ani == oid, exit);
+    when_false(oid_ethernet_uni == oid || oid_ani == oid, exit);
     const char* const path = GETP_CHAR(event_data, "path");
     const uint32_t index = GET_UINT32(event_data, "index");
     SAH_TRACEZ_DEBUG(ME, "path='%s' index=%d", path, index);
@@ -226,7 +226,7 @@ exit:
 void _ethernet_uni_added(UNUSED const char* const event_name,
                          const amxc_var_t* const event_data,
                          UNUSED void* const priv) {
-    interface_object_added_common(event_data, obj_id_ethernet_uni, NULL);
+    interface_object_added_common(event_data, oid_ethernet_uni, NULL);
 }
 
 /**
@@ -247,7 +247,7 @@ void _ani_added(UNUSED const char* const event_name,
     when_null_trace(path, exit, ERROR, "Failed to get path");
 
     amxd_object_t* object = NULL;
-    interface_object_added_common(event_data, obj_id_ani, &object);
+    interface_object_added_common(event_data, oid_ani, &object);
     when_null_trace(object, exit, ERROR, "%s.%d: failed to get object", path, index);
     when_null_trace(object->priv, exit, ERROR, "%s.%d has no private data", path, index);
 
@@ -284,7 +284,7 @@ void _ethernet_uni_status_changed(UNUSED const char* const event_name,
                                   const amxc_var_t* const event_data,
                                   UNUSED void* const priv) {
 
-    status_changed_common(event_data, obj_id_ethernet_uni);
+    status_changed_common(event_data, oid_ethernet_uni);
 }
 
 /**
@@ -300,7 +300,7 @@ void _ani_status_changed(UNUSED const char* const event_name,
                          const amxc_var_t* const event_data,
                          UNUSED void* const priv) {
 
-    status_changed_common(event_data, obj_id_ani);
+    status_changed_common(event_data, oid_ani);
 }
 
 /**
