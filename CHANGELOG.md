@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.0 - 2025-08-21(12:45:19 +0000)
+
+### Other
+
+- tr181-xpon: fix crash in add_instance()
+- - tr181-xpon: add support for SFPReferenceList
+
 ## Release v1.5.2 - 2025-08-12(14:47:28 +0000)
 
 ### Other
